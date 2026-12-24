@@ -2619,7 +2619,26 @@ option {
   .lesson-short { display: inline; }
 }
 
-#repair { background:#234d46; color:#ffedc9; padding:8px; border-radius:8px; }
+#repair {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  min-height: 44px;
+  pointer-events: auto;
+}
+#repair[hidden] { display: none; }
+#repair:disabled { color: #d4d9db; background: #34424f; border-color: #75818a; }
+#repair:focus-visible { outline: 2px solid #ffdb82; outline-offset: 2px; }
+#context:has(#repair:not([hidden])) #action { margin-right: 5px; }
+@media (max-height: 560px) and (orientation: landscape) {
+  #repair { grid-column: 1 / -1; }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  #game:has(#context:not([hidden])) #lesson { visibility: hidden; }
+  #game:has(#repair:not([hidden])) #context { bottom: calc(var(--bottom) + 135px); }
+}
 
 #emergency {
   display: inline-flex;
@@ -2627,10 +2646,10 @@ option {
   justify-content: center;
   gap: 7px;
   color: #fff2d0;
-  background: linear-gradient(#a04d35, #703426);
+  background: linear-gradient(#354e64, #192c3c);
   border: 1px solid #edba73;
   border-radius: 12px;
-  box-shadow: inset 0 1px #ffe4a455, 0 3px 0 #48261e, 0 5px 12px #08152155;
+  box-shadow: inset 0 1px #ffe4a455, 0 3px 0 #101c28, 0 5px 12px #08152155;
 }
 #emergency[hidden], #emergency:disabled kbd { display: none; }
 #emergency svg { width: 21px; height: 21px; }

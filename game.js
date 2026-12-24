@@ -1323,7 +1323,8 @@ function context() {
   get('repair').hidden = !repair || !atSite(state,site);
   if (repair) {
     get('repair').disabled = state.coins < repair.cost;
-    get('repair').textContent = 'Repair to full · ' + repair.cost + ' coins';
+    get('repair-cost').textContent = repair.cost;
+    get('repair').setAttribute('aria-label', 'Repair to full for ' + repair.cost + ' coins');
   }
   const signature = [
     id,
