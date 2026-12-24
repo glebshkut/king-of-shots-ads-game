@@ -39,7 +39,7 @@ export function fresh() {
     coins: 15,
     treasury: 0,
     helmets: 0,
-    ranks: { vault: 1, pocket: 1, exchange: 1, depot: 1, warehouse: 1, line: 1, shade: 1 },
+    ranks: { saddle: 1, vault: 1, pocket: 1, exchange: 1, depot: 1, warehouse: 1, line: 1, shade: 1 },
     market: bazaar(),
     sold: 0,
     marketTime: 0,
@@ -116,6 +116,7 @@ function prepareVillage(state) {
   state.difficulty ??= 'normal';
   state.emergencyCooldown ??= 0;
   state.ranks.warehouse ??= 1;
+  state.ranks.saddle ??= 1;
   state.stores.main ??= 0;
   state.siegeIn ??= 23;
   state.siegeLane ??= 0;

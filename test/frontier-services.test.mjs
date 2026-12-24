@@ -64,7 +64,7 @@ test('manually expanding a vacant barracks roster preserves its two earlier slot
   const s=fresh();s.coins=500;const k=companies[0];
   enlist(s,k);enlist(s,k);s.army=[];
   const before=s.coins;assert.ok(enlist(s,k,null,false,true));
-  assert.equal(s.army[0].slot,2);assert.ok(before-s.coins>k.cost);
+  assert.equal(s.army[0].slot,2);assert.equal(before-s.coins,k.cost);
   const office=s.staffing.army;s.army=[];office.enabled=true;office.time=60;battle(s,[],0.1);
   assert.equal(s.army.length,2);office.time=75;battle(s,[],0.1);assert.equal(s.army.length,3);
 });
@@ -81,4 +81,22 @@ test('raiders attack workers only when no military, rider or building target tak
   engage(s,enemy,0.1,[]);assert.ok(guard.hp<46);assert.equal(worker.hp,30);
   s.army=[];enemy.attack=0;assert.equal(engage(s,enemy,0.1,[],1),false);
   engage(s,enemy,0.1,[]);assert.ok(worker.hp<30);
+});
+
+test('troop training upgrades existing troops, flat recruitment price and healer potency', async()=>{
+  const {upgradeTroops,unitCost,maxUnitHP,patrol}=await import('../army.js');
+  const s=fresh(),guard=companies[0],healer=companies.find(k=>k.id==='healer');
+  s.coins=100;s.treasury=200;
+  assert.ok(enlist(s,guard,0));assert.equal(unitCost(s,guard),15);
+  assert.ok(enlist(s,healer,0));const u=s.army[0];u.hp=23;
+  assert.ok(upgradeTroops(s));assert.equal(s.treasury,0);
+  assert.equal(u.hp,maxUnitHP(u)/2);assert.equal(unitCost(s,guard),21);
+  const before=u.hp;patrol(s,0.03,[],obstaclesFor(s));assert.ok(u.hp>=before+10);
+  assert.ok(enlist(s,guard,0));assert.equal(s.army.at(-1).hp,maxUnitHP(u));
+});
+test('paid saddle upgrade adds room independently of the Town Hall',async()=>{
+  const {bagSize,upgrade}=await import('../economy.js');
+  const s=fresh();s.coins=40;arrive(s,'treasury');
+  assert.ok(upgrade(s,'saddle'));assert.equal(bagSize(s.levels,s.ranks.saddle),13);
+  assert.equal(s.coins,20);
 });

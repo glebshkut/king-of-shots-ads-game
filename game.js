@@ -761,7 +761,7 @@ function movementStep(dt) {
   if (collected) {
     audio.play('pickup');
     floatText(p, '+' + collected + (collected > 1 ? ' helmets' : ' helmet'), 3.46);
-    if (state.helmets >= bagSize(state.levels)) show('Saddle full  ·  Tap the helmet counter to sell.');
+    if (state.helmets >= bagSize(state.levels,state.ranks.saddle)) show('Saddle full  ·  Tap the helmet counter to sell.');
     else if (!state.market.served && state.helmets === collected)
       show('Tap Helmets to trade at the striped stall.', 3.3);
     persist();
@@ -854,6 +854,8 @@ function handle(events) {
       audio.play('hit');
       floatText(target, '−' + value, 2.85);
       view.burst(target.x + 1, target.z + 0.87, 1, 'blood', 5);
+    } else if (type === 'heal') {
+      view.burst(target.x,target.z,1,'coin',3);
     } else if (type === 'riderDown') {
       cancelOrders();
       movement = [];
@@ -1383,7 +1385,7 @@ function context() {
       ' · Other upgrades to ' +
       (level + 2) +
       ' · Saddle ' +
-      bagSize({ hall: level + 1 });
+      bagSize({ hall: level + 1 },state.ranks.saddle);
   if (site.tower && level) info = state.towerHealth[id] + '/' + game.towerHP(level) + ' HP · ' + info;
   if (order) {
     action.textContent = 'Riding…';
@@ -1645,7 +1647,7 @@ function hud() {
       audio.play('dawn');
     }
     wasFair = state.market.fair > 0;
-    get('trade').classList.toggle('full', helmets >= bagSize(levels) || !!state.player.gold);
+    get('trade').classList.toggle('full', helmets >= bagSize(levels,state.ranks.saddle) || !!state.player.gold);
     get('cargo-label').textContent = state.player.gold ? 'Deliver' : 'Helmets';
     get('trade').setAttribute(
       'aria-label',
@@ -1653,7 +1655,7 @@ function hud() {
     );
     get('helmets').textContent = state.player.gold
       ? state.player.gold + ' G'
-      : helmets + '/' + bagSize(levels);
+      : helmets + '/' + bagSize(levels,state.ranks.saddle);
     get('trade')
       .querySelector('use')
       .setAttribute('href', state.player.gold ? '#i-coin' : '#i-helmet');

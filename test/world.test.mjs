@@ -106,7 +106,7 @@ test('forest choices remain stable on reload and new terrain continues in all di
   assert.equal(m.stores.length, m.roads.size + 1);
   assert.equal(m.towers.length, 130);
   assert.equal(maxCrew(s), 5);
-  assert.equal(troopLimit(s), 12);
+  assert.equal(troopLimit(s), 16);
   assert.equal(maxTraining(s), 2);
   assert.deepEqual([...world(JSON.parse(JSON.stringify(s))).frontier.values()], [...m.frontier.values()]);
   assert.ok(JSON.stringify(s).length < 50000);
@@ -184,7 +184,7 @@ test('Town Hall unlocks the next tower tier. Moving it keeps damage and it can f
 test('patrol and enemy classes respect air and ground targets', () => {
   const s = funded();
   const target = (type) => ({ type, x: 1.52, z: -2, lane: 0, hp: 50, attack: 0, hit: 0 });
-  for (const kind of companies) {
+  for (const kind of companies.filter(k=>k.damage>0)) {
     if(s.staffing?.army) s.staffing.army.wait=0;
     assert.ok(enlist(s, kind, 0));
     const unit = s.army.at(-1);

@@ -41,13 +41,28 @@ export const companies = [
     delay: 0.84,
     icon: 'wing',
   },
+  { id: 'healer', name: 'Field healer', targets: 'Wounded allies', cost: 30, hp: 32,
+    damage: 0, range: 5, speed: 2.65, delay: 1.25, icon: 'sun' },
 ];
 const classes = Object.fromEntries(companies.map((c) => [c.id, c]));
 export const companySize = (state, id) => state.army.filter((w) => w.type === id).length;
 export const troopLimit = (state) =>
-  6 + state.levels.hall * 2 + Math.min(state.land.length * 2, 4 * state.levels.hall);
-export const unitCost = (state, kind) => priceStep(kind.cost, companySize(state, kind.id));
-export const maxUnitHP = (unit) => classes[unit.type].hp;
+  10 + 2 * ((state.doctrine || 1)-1) + state.levels.hall * 2 + Math.min(state.land.length * 2, 4 * state.levels.hall);
+export const unitCost = (state, kind) => Math.ceil(kind.cost * (1 + 0.4 * ((state.doctrine || 1)-1)));
+export const maxUnitHP = (unit) => Math.ceil(classes[unit.type].hp * strength(unit.tier));
+const strength = (tier = 1) => 1 + 0.35 * (tier-1);
+export const doctrinePrice = state => 200 * (state.doctrine || 1);
+export function upgradeTroops(state) {
+  const level = state.doctrine || 1;
+  if (!onsite(state,'army') || level >= state.levels.hall+1 || !pay(state,doctrinePrice(state),true)) return false;
+  state.doctrine = level+1;
+  for (const unit of state.army) {
+    const fraction = unit.hp/maxUnitHP(unit);
+    unit.tier = state.doctrine;
+    unit.hp = Math.min(maxUnitHP(unit),fraction*maxUnitHP(unit));
+  }
+  return true;
+}
 export const altitude = (actor) => (actor.type === 'wing' ? 2.27 : 0);
 
 export function deploy(state) {
@@ -99,7 +114,7 @@ export function enlist(state, kind, lane = null, automatic = false, expand = fal
   if (automatic && slot < 0) return false;
   const owned = slots.filter(entry => entry.kind === kind.id).length;
   if (slot < 0 && owned >= troopLimit(state)) return false;
-  const cost = expand ? priceStep(kind.cost,owned) : unitCost(state, kind);
+  const cost = unitCost(state, kind);
   if (companySize(state, kind.id) >= troopLimit(state) || !pay(state,cost,automatic)) return false;
   office.targets[kind.id] = owned + (slot < 0 ? 1 : 0);
   if (slot < 0) slot = slots.length;
@@ -109,12 +124,13 @@ export function enlist(state, kind, lane = null, automatic = false, expand = fal
   state.army.push({
     ...door(world(state).byId.get('army')),
     type: kind.id, slot,
-    hp: kind.hp,
+    tier: state.doctrine || 1,
+    hp: maxUnitHP({type:kind.id,tier:state.doctrine}),
     timer: 0,
     angle: 0,
     hit: 0,
     assignment: lane,
-    efficiency: relativeStrength(companySize(state, kind.id)),
+    efficiency: 1,
   });
   deploy(state);
   return true;
@@ -162,6 +178,28 @@ export function patrol(state, dt, events, blocks) {
     const spec = classes[u.type];
     u.timer -= dt;
     u.hit = Math.max(0, u.hit - dt);
+    if (u.type === 'healer') {
+      const allies = state.army.filter(v => v.hp > 0 && v !== u && v.lane === u.lane);
+      const patients = allies.filter(v => distance(u,v) <= spec.range && v.hp < maxUnitHP(v));
+      patients.sort((a,b) => a.hp/maxUnitHP(a) - b.hp/maxUnitHP(b));
+      if (patients.length && u.timer <= 0) {
+        const patient = patients[0];
+        patient.hp = Math.min(maxUnitHP(patient), patient.hp + 8*strength(u.tier));
+        events.push({type:'heal',target:patient});
+        u.timer = spec.delay;
+      }
+      const hall = world(state).byId.get('hall');
+      const front = allies.filter(v=>v.type !== 'healer').sort((a,b)=>distance(b,hall)-distance(a,hall))[0];
+      const anchor = front || world(state).roads.get(u.lane).near;
+      const length = Math.max(1,distance(anchor,hall));
+      const goal = {x:anchor.x + 3*(hall.x-anchor.x)/length,z:anchor.z + 3*(hall.z-anchor.z)/length};
+      u.moving = false;
+      if (distance(u,goal)>0.7) {
+        const waypoint = route(u,goal,blocks)[0];
+        if (waypoint) approach(u,waypoint,spec.speed*dt);
+      }
+      continue;
+    }
     let nearest = null;
     let reach = spec.range + 1.91;
     const threats = state.hallAlarm > 0 ? state.enemies.filter(e => e.hp > 0 && e.targetId === 'hall') : [];
@@ -187,7 +225,7 @@ export function patrol(state, dt, events, blocks) {
       u.angle = Math.atan2(u.z - nearest.z, nearest.x - u.x);
       if (u.timer <= 0) {
         u.timer = spec.delay;
-        nearest.hp -= spec.damage * (1 + 0.18 * hallBonus(state.levels.hall)) * (u.efficiency ?? 1);
+        nearest.hp -= spec.damage * strength(u.tier) * (1 + 0.18 * hallBonus(state.levels.hall)) * (u.efficiency ?? 1);
         nearest.hit = 0.14;
         events.push({ type: u.type === 'ranger' ? 'shot' : 'strike', source: u, target: nearest });
       }

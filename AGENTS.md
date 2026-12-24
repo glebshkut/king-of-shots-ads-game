@@ -16,3 +16,7 @@ Alderwatch is a static browser game built with ES modules and a vendored Three.j
 Follow [UI-STYLE.md](UI-STYLE.md) for fonts, radii, focus, colors, hit targets and spacing. Use the existing primary and secondary buttons and coin icon. Group building actions in one centered row that wraps on small screens. Keep hire controls stationary while roster entries grow. Preserve keyboard, touch, pause, save and restart behavior. Lessons are actionable and remember completion across runs. Introduce workers and guards before expansion.
 
 See [README.md](README.md) for the player guide, progression, combat classes and public URL. For a mechanics change, exercise the actual player entry point and add a regression test when needed. Include old saves, insufficient funds, multiple simultaneous vacancies, and time spent paused where relevant. Visually check desktop and narrow portrait or landscape layouts. Report what was tested and whether the release is live.
+
+## Troop and cargo balance
+
+Use the fixed price for each troop type and doctrine tier for every recruit, extra slot and replacement. Preserve independent replacement timers. Barracks doctrine affects existing and future units, and costs 200 coins times the current tier. Barracks speed is a separate upgrade. Field healers follow their road's frontline, heal living allies and use the same retreat rules as other troops. Saddle capacity includes both Town Hall capacity and the paid Treasury saddle rank. Worker role training controls hauling capacity.

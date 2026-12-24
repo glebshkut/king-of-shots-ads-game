@@ -13,7 +13,7 @@ import {
 } from './market.js';
 import { world, improvementLimit, hallNeeded, onsite } from './map.js';
 import { income, openRoads } from './campaign.js';
-import { companies, enlist, unitCost, troopLimit, companySize, post, maxUnitHP } from './army.js';
+import { companies, enlist, unitCost, upgradeTroops, doctrinePrice, troopLimit, companySize, post, maxUnitHP } from './army.js';
 import {
   roles,
   hire,
@@ -164,7 +164,7 @@ export function management(state, actions) {
             rank +
             '/' +
             Math.max(cap, rank) +
-            ' · Carries ' +
+            (role === 'courier' ? ' · Coins per trip ' : ' · Helmets per trip ') +
             workerCapacity(role, rank);
           const add = count < maxCrew(state) ? button(role, 'Hire', hirePrice(state, role)) : '';
           const train = count
@@ -180,8 +180,8 @@ export function management(state, actions) {
         .map((kind) => {
           const count = companySize(state, kind.id);
           const owned = teamSlots(state).filter(entry=>entry.kind===kind.id).length;
-          const extra = owned > count && owned < troopLimit(state) ? button('extra-'+kind.id,'Add slot',priceStep(kind.cost,owned)) : '';
-          const detail = 'Targets ' + kind.targets.toLowerCase() + ' · ' + kind.hp + ' HP';
+          const extra = owned > count && owned < troopLimit(state) ? button('extra-'+kind.id,'Add slot',unitCost(state,kind)) : '';
+          const detail = kind.targets + ' · ' + maxUnitHP({type:kind.id,tier:state.doctrine}) + ' HP';
           return choice(
             kind.id,
             kind.icon,
@@ -330,6 +330,9 @@ export function management(state, actions) {
     const office=staffing(state,sheet);
     office.enabled=!office.enabled;
     actions.save(); refresh();
+  };
+  get('troop-tier').onclick = () => {
+    if (sheet === 'army' && upgradeTroops(state)) { actions.save(); lastSheet=''; refresh(); }
   };
   get('recruit-speed').onclick = () => {
     if (sheet !== 'army' || !onsite(state,sheet)) return;
@@ -481,6 +484,12 @@ export function management(state, actions) {
       const office=staffing(state,sheet);
       get('auto-hire').textContent = office.enabled ? 'Cancel auto-hire' : 'Enable auto-hire';
       get('auto-hire').setAttribute('aria-pressed',String(office.enabled));
+      const tier = state.doctrine || 1;
+      const training = get('troop-tier');
+      training.hidden = sheet !== 'army' || tier >= state.levels.hall+1;
+      training.textContent = 'Train all troops to Lv. '+(tier+1)+' · '+doctrinePrice(state)+' coins';
+      training.disabled = state.treasury + state.coins < doctrinePrice(state);
+      training.title = 'Uses treasury coins first, then pocket coins. Raises health, damage, healing and roster limits.';
       const speed = get('recruit-speed');
       speed.hidden = sheet !== 'army' || office.tier >= Math.min(12,improvementLimit(state.levels));
       speed.textContent = 'Improve barracks · '+20*office.tier+' coins';

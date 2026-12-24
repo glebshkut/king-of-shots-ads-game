@@ -15,13 +15,14 @@ import { distance, route } from './navigation.js';
 export const roles = ['collector', 'trader', 'courier'];
 export const maxCrew = (state) => 2 + state.levels.hall + Math.min(state.land.length, 2 * state.levels.hall);
 export const maxTraining = (state) => improvementLimit(state.levels);
-export const bagSize = (levels) => rankSize(8, 2, levels.hall);
+export const bagSize = (levels, rank = 1) => rankSize(8, 2, levels.hall) + rankSize(0, 5, rank);
 export const workerCapacity = (role, rank) => rankSize(role === 'collector' ? 4 : 6, 2, rank);
 export const crewCount = (state, role) => state.workers.filter((w) => w.role === role).length;
 export const hirePrice = (state, role) => priceStep(role === 'collector' ? 15 : 20, crewCount(state, role));
 export const trainingPrice = (state, role) => priceStep(25, state.training[role] - 1);
 export const marketPeriod = 10;
 export const upgrades = {
+  saddle: {name:'Rider saddlebags',symbol:'helmet',capacity:n=>rankSize(0,5,n),base:20,unit:'extra helmets'},
   pocket: { name: 'Pocket', symbol: 'coin', capacity: (n) => rankSize(40, 40, n), base: 25, unit: 'gold' },
   vault: {
     name: 'Treasury',
@@ -141,7 +142,7 @@ export function takeHelmets(state, lane, carrier = state.player) {
     return 0;
   const rider = carrier === state.player;
   const before = rider ? state.helmets : carrier.load;
-  const room = (rider ? bagSize(state.levels) : workerCapacity('trader', state.training.trader)) - before;
+  const room = (rider ? bagSize(state.levels,state.ranks.saddle) : workerCapacity('trader', state.training.trader)) - before;
   const amount = Math.max(0, Math.min(room, state.stores[lane] || 0));
   if (amount > 0) {
     state.stores[lane] -= amount;
@@ -242,7 +243,7 @@ export function hire(state, role, train = false, lane = null, automatic = false)
 export function collect(state) {
   for (const drop of state.drops)
     if (drop.setAside && distance(state.player, drop) > 2.1) delete drop.setAside;
-  const amount = gather(state, state.player, 1.58, bagSize(state.levels) - state.helmets);
+  const amount = gather(state, state.player, 1.58, bagSize(state.levels,state.ranks.saddle) - state.helmets);
   state.helmets += amount;
   return amount;
 }

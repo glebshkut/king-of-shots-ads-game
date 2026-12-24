@@ -161,11 +161,15 @@ function unitMesh(type) {
         ? 0x874fc0
         : 0xbc6733;
   const m = new Model();
-  const color = blue ? 0x168eb8 : villager ? uniform : 0xe7314a;
+  const color = role === 'healer' ? 0x55ab83 : blue ? 0x168eb8 : villager ? uniform : 0xe7314a;
   const metal = role === 'warlord' ? 0x452542 : role === 'breaker' ? 0x4a3946 : blue ? 0xc6d6d4 : 0x695f87;
   m.round(color, 0, 0.616, 0, 0.307, 0.61, 0.773, 7);
   m.round(p.oak, 0, 0.521, 0, 0.293, 0.074, 1, 7);
   m.lump(villager ? 0xfcc398 : metal, 0, 1.054, 0, 0.319, 0.317, 0.319);
+  if (role === 'healer') {
+    m.round(p.oak,0.41,0.86,0.05,0.045,1.62,1,6);
+    m.lump(p.gold,0.41,1.7,0.05,0.16,0.18,0.16);
+  }
   if (buyer) {
     m.round(uniform, 0, 1.264, 0, 0.36, 0.204, 0.81, 8);
     m.round(p.cream, 0, 1.22, 0, 0.37, 0.072, 0.96, 8);
