@@ -415,7 +415,11 @@ function resetInput() {
   movement = [];
 }
 
+function difficultyHelp() {
+  get('difficulty-help').textContent = ({ easy: 'Slower, weaker raids with fewer siege parties.', normal: 'Balanced raids and siege parties.', hard: 'Faster, stronger raids with more siege parties.' }[state.difficulty || 'normal']) + ' Changes apply immediately.';
+}
 function openMenu() {
+  difficultyHelp();
   get('difficulty').value = state.difficulty || 'normal';
   resetInput();
   persist();
@@ -450,7 +454,7 @@ function resume() {
   previous = 0;
   get('resume').blur();
 }
-get('difficulty').onchange = event => { setDifficulty(state, event.target.value); persist(); };
+get('difficulty').onchange = event => { setDifficulty(state, event.target.value); difficultyHelp(); persist(); };
 function emergency() {
   if (menu.open || state.phase === 'lost' || overlay() || state.emergencyCooldown > 0) return;
   handle(game.emergencyAttack(state));
@@ -1588,7 +1592,7 @@ function frame(timestamp) {
   const dt = previous ? Math.min(0.25, (timestamp - previous) / 1000) : 0;
   previous = timestamp;
   const remaining = Math.ceil(state.emergencyCooldown || 0);
-  get('emergency').textContent = remaining ? 'Attack · ' + remaining + 's' : 'Attack · Space';
+  get('emergency').textContent = remaining ? 'Attack · ' + remaining + 's' : matchMedia('(pointer: coarse)').matches ? 'Attack' : 'Attack · Space';
   get('emergency').disabled = remaining > 0 || state.phase === 'lost';
   const paused = menu.open || state.phase === 'lost';
   pausedRevision = paused ? view.revision : -1;

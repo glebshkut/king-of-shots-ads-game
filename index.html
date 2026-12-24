@@ -429,9 +429,10 @@
         <h1 id="menu-heading">Game paused</h1>
         <p id="result" hidden></p>
         <div id="guide">
-          <label for="difficulty">Difficulty</label>
-          <select id="difficulty"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select>
-          <p>Easy brings slower, weaker raids and fewer siege parties. Hard brings faster, stronger, more frequent attacks. Changes apply immediately, including to current enemies.</p>
+          <section class="settings-card" aria-label="Game settings"><label for="difficulty">Difficulty</label>
+          <select id="difficulty" aria-describedby="difficulty-help"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select>
+          <p id="difficulty-help">Balanced raids and siege parties. Changes apply immediately.</p></section>
+          <details class="play-guide"><summary>How to play &amp; controls</summary>
           <p>
             Each minute brings stronger enemies. Raids speed up at night. Dawn pays the treasury and heals
             surviving defenders. If the Town Hall falls, the game is over. Rebuild
@@ -480,6 +481,7 @@
                 >Read the story and FAQ</a
               >.
             </p>
+          </details>
           </details>
         </div>
         <div class="menu-actions" id="menu-actions">

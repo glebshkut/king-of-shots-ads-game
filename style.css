@@ -2535,3 +2535,48 @@ option {
 #emergency { position: fixed; right: 12px; bottom: 86px; z-index: 12; min-height: 44px; padding: 10px 14px; border-radius: 16px; color: #fff3cf; background: #923e32; border: 2px solid #e9ac59; font-weight: bold; }
 #emergency:disabled { opacity: .6; }
 #difficulty { padding: 10px; border-radius: 8px; margin-left: 12px; }
+
+.settings-card {
+  padding: 16px;
+  margin: 4px 0 18px;
+  border: 1px solid #ad91544d;
+  border-radius: 12px;
+  background: #0f223780;
+  text-align: left;
+}
+.settings-card label {
+  display: block;
+  margin-bottom: 9px;
+  color: #ffda8c;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+#difficulty {
+  width: 100%;
+  margin: 0;
+  min-height: 46px;
+  padding: 10px 32px 10px 12px;
+  border-color: #ad915480;
+}
+#guide .settings-card p {
+  margin: 10px 0 0;
+  color: #c2ced5;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.play-guide { text-align: left; margin-bottom: 12px; }
+.play-guide > summary { padding: 10px 0; cursor: pointer; }
+#emergency {
+  right: var(--right);
+  bottom: calc(var(--bottom) + 78px);
+  min-width: 92px;
+  min-height: 46px;
+  font-size: 13px;
+  box-shadow: 0 3px 12px #08152155;
+  touch-action: manipulation;
+}
+@media (max-height: 500px) and (min-width: 655px) {
+  #emergency { bottom: calc(var(--bottom) + 66px); }
+}
