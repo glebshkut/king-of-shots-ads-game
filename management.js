@@ -1,3 +1,4 @@
+import { staffing, interval } from './staffing.js';
 import {
   advertise,
   advertisingCost,
@@ -104,6 +105,7 @@ export function management(state, actions) {
       return;
     }
     sheet = id;
+    get('staff-controls').hidden = !['army','crew'].includes(sheet);
     box.hidden = !id;
     for (const name of ['crew', 'army', 'market', 'treasury', 'pocket'])
       get(name).setAttribute('aria-expanded', String((name === 'pocket' ? 'treasury' : name) === id));
@@ -154,9 +156,9 @@ export function management(state, actions) {
           const count = crewCount(state, role),
             rank = state.training[role];
           const collector = role === 'collector';
-          const title = (collector ? 'Collectors' : 'Traders') + ' · ' + count + '/' + maxCrew(state);
+          const title = (collector ? 'Collectors' : role === 'courier' ? 'Couriers' : 'Traders') + ' · ' + count + '/' + maxCrew(state);
           const details =
-            (collector ? 'Field → store' : 'Store → market → chest') +
+            (collector ? 'Field → store' : role === 'courier' ? 'Treasury → rider' : 'Store → market → chest') +
             '<br>Lv. ' +
             rank +
             '/' +
@@ -214,7 +216,7 @@ export function management(state, actions) {
         const type = u.role
           ? u.role === 'collector'
             ? 'Collector'
-            : 'Trader'
+            : u.role === 'courier' ? 'Courier' : 'Trader'
           : companies.find((c) => c.id === u.type).name;
         const title = type + ' ' + (index + 1);
         row.innerHTML = '<div><b>' + title + '</b><small></small></div>';
@@ -223,7 +225,7 @@ export function management(state, actions) {
         picker.dataset.index = index;
         picker.append(...roadOptions());
         picker.value = String(u.assignment ?? '');
-        row.append(picker);
+        if (u.role !== 'courier') row.append(picker);
         roster.append(row);
       }
       const name = world(state).roads.get(u.lane)?.name || 'Choosing road';
@@ -276,24 +278,15 @@ export function management(state, actions) {
     get('rate').innerHTML = icon('coin') + cost + ' / helmet';
     const first = m.queue[0];
     const until = first?.arrived ? Math.ceil(patience(state) - first.wait) + 's left' : 'Buyers arriving';
-    const room = pocketRoom(state);
+    const room = pocketRoom(state) + vaultRoom(state);
     get('line-status').textContent =
       until +
       ' · ' +
-      (room < cost ? 'Pocket full' : marketLeft(state) + ' trades left') +
+      (room < cost ? 'Storage full' : marketLeft(state) + ' trades left') +
       (resetIn(state) ? ' · Reset ' + resetIn(state) + 's' : '');
-    get('visit-shop').textContent = state.player.gold
-      ? 'Deliver gold'
-      : room < cost
-        ? 'Pocket full'
-        : state.helmets
-          ? 'Sell carried helmets now'
-          : storedHelmets(state)
-            ? 'Load helmets'
-            : state.drops.some((d) => !d.setAside)
-              ? 'Find helmets'
-              : 'No helmets';
-    get('visit-shop').disabled = get('visit-shop').textContent === 'No helmets' || (!state.player.gold && room < cost);
+    const sale = get('visit-shop');
+    sale.textContent = 'Sell helmets' + (state.helmets ? ' · ' + state.helmets + ' carried' : '');
+    sale.disabled = !state.helmets || room < cost;
     const loaded = state.helmets > 0;
     get('unload').hidden = get('cargo-help').hidden = !loaded;
     if (loaded) {
@@ -329,6 +322,19 @@ export function management(state, actions) {
         ' in a row for a fair.';
   }
   let marketKey = '';
+  get('auto-hire').onclick = () => {
+    if (!['army','crew'].includes(sheet) || !onsite(state,sheet)) return;
+    const office=staffing(state,sheet);
+    office.enabled=!office.enabled;
+    actions.save(); refresh();
+  };
+  get('recruit-speed').onclick = () => {
+    if (sheet !== 'army' || !onsite(state,sheet)) return;
+    const office=staffing(state,sheet), price=20*office.tier;
+    if (office.tier >= Math.min(12,improvementLimit(state.levels)) || state.coins < price) return;
+    state.coins-=price; office.tier++; office.wait=Math.min(office.wait,interval(office));
+    actions.save(); refresh();
+  };
   function refresh() {
     if (!sheet) return;
     if (!onsite(state, sheet)) {
@@ -344,8 +350,9 @@ export function management(state, actions) {
       roster.replaceChildren();
       lastSheet = '';
     }
-    if (sheet === 'army' && lastTeam !== state.army) {
-      lastTeam = state.army;
+    const team = sheet === 'army' ? state.army : state.workers;
+    if (lastTeam !== team) {
+      lastTeam = team;
       roster.replaceChildren();
       lastSheet = '';
     }
@@ -371,7 +378,7 @@ export function management(state, actions) {
         state.helmets,
         storedHelmets(state),
         state.helmets && nearestStore(state)?.id,
-        pocketRoom(state),
+        pocketRoom(state) + vaultRoom(state),
         demand(state),
         m.served,
         m.lost,
@@ -412,7 +419,7 @@ export function management(state, actions) {
         get('withdraw').textContent = amount
           ? 'Withdraw ' + amount + ' gold'
           : state.coins === capacity(state, 'pocket')
-            ? 'Pocket full'
+            ? 'Storage full'
             : 'Treasury empty';
         get('withdraw').disabled = !amount;
         get('deliver').hidden = !state.player.gold;
@@ -465,6 +472,25 @@ export function management(state, actions) {
       }
       get('ledger').textContent = message;
     }
+    const staffingOpen = sheet === 'army' || sheet === 'crew';
+    get('staff-controls').hidden = !staffingOpen;
+    if (staffingOpen) {
+      const office=staffing(state,sheet);
+      get('auto-hire').textContent = office.enabled ? 'Cancel auto-hire' : 'Enable auto-hire';
+      get('auto-hire').setAttribute('aria-pressed',String(office.enabled));
+      const speed = get('recruit-speed');
+      speed.hidden = sheet !== 'army' || office.tier >= Math.min(12,improvementLimit(state.levels));
+      speed.textContent = 'Improve barracks · '+20*office.tier+' coins';
+      speed.disabled = state.coins < 20*office.tier;
+      get('staff-status').textContent = (sheet==='army' ? 'Barracks Lv. '+office.tier+' · '+interval(office)+'s per recruit. ' : '') +
+        (office.enabled ? 'Replacing losses using treasury, then pocket coins.' : 'Auto-hire restores your previous team size.');
+      if (sheet==='army') for(const btn of list.querySelectorAll('[data-buy]')) {
+        const kind=companies.find(c=>c.id===btn.dataset.buy);
+        btn.disabled=office.wait>0 || state.coins<unitCost(state,kind);
+        if(office.wait>0) btn.title='Next recruit in '+Math.ceil(office.wait)+'s';
+      }
+      if(sheet==='army' && office.wait>0) get('staff-status').textContent+=' Ready in '+Math.ceil(office.wait)+'s.';
+    }
     renderPosts();
   }
   for (const id of ['crew', 'army', 'market', 'pocket', 'treasury']) {
@@ -500,7 +526,7 @@ export function management(state, actions) {
     }
   };
   get('visit-shop').onclick = () => {
-    if (!state.player.gold && pocketRoom(state) < buyerPrice(state)) {
+    if (!state.player.gold && pocketRoom(state) + vaultRoom(state) < buyerPrice(state)) {
       return;
     }
     show('');

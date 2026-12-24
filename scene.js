@@ -55,6 +55,17 @@ for (let j = 0; j < glimmer.count; j++) {
 scene.add(glimmer);
 outskirts(town);
 const hero = rider(scene);
+const attackRadius = ring(scene, 6, 0x81efbc, 0.65, 0.07);
+const snowPositions = new Float32Array(90 * 3);
+for (let i = 0; i < snowPositions.length; i += 3) {
+  snowPositions[i] = Math.random() * 40 - 20;
+  snowPositions[i+1] = Math.random() * 12;
+  snowPositions[i+2] = Math.random() * 36 - 18;
+}
+const snowGeometry = new T.BufferGeometry();
+snowGeometry.setAttribute('position', new T.BufferAttribute(snowPositions,3));
+const snow = new T.Points(snowGeometry,new T.PointsMaterial({color:0xfff7e8,size:0.075,transparent:true,opacity:0.8,depthWrite:false}));
+scene.add(snow);
 const cursor = ring(scene, 0.488, 0xffffce, 1, 0.063);
 cursor.visible = false;
 let scale = 1;
@@ -300,6 +311,13 @@ export function render(time, dt, state, night) {
   camera.lookAt(focus);
   camera.updateMatrixWorld();
   initialized = true;
+  snow.position.set(player.x,0,player.z);
+  for (let i=1;i<snowPositions.length;i+=3) snowPositions[i]=(snowPositions[i]+12-dt*1.3)%12;
+  snowGeometry.attributes.position.needsUpdate=true;
+  attackRadius.position.set(player.x,0.22,player.z);
+  const ready = !state.emergencyCooldown;
+  attackRadius.material.color.setHex(ready ? 0x81efbc : 0x798caf);
+  attackRadius.material.opacity = ready ? 0.63+0.15*Math.sin(time*3) : 0.32;
   hero.root.position.set(player.x, player.y, player.z);
   hero.root.rotation.y = player.angle;
   hero.animate(time, player.pace, helmets, player.gold || state.coins);

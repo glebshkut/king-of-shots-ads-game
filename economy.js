@@ -1,3 +1,4 @@
+import { staffing, pay } from './staffing.js';
 import { world, door, improvementLimit, onsite } from './map.js';
 import {
   rankSize,
@@ -11,7 +12,7 @@ import {
 import { buyerPrice, demand, serve } from './market.js';
 import { distance, route } from './navigation.js';
 
-export const roles = ['collector', 'trader'];
+export const roles = ['collector', 'trader', 'courier'];
 export const maxCrew = (state) => 2 + state.levels.hall + Math.min(state.land.length, 2 * state.levels.hall);
 export const maxTraining = (state) => improvementLimit(state.levels);
 export const bagSize = (levels) => rankSize(8, 2, levels.hall);
@@ -72,7 +73,7 @@ export const transit = (state) => state.player.gold + state.workers.reduce((v, w
 export const vaultRoom = (state) => capacity(state, 'vault') - state.treasury - transit(state);
 export const pocketRoom = state => Math.max(0, capacity(state, "pocket") - state.coins);
 export const saleLimit = (state, rider = true) =>
-  Math.max(0, Math.min(demand(state), marketLeft(state), Math.floor((rider ? pocketRoom(state) : vaultRoom(state)) / buyerPrice(state))));
+  Math.max(0, Math.min(demand(state), marketLeft(state), Math.floor((rider ? pocketRoom(state) + vaultRoom(state) : vaultRoom(state)) / buyerPrice(state))));
 export const resetIn = (state) => (state.marketTime > 0 ? Math.ceil(state.marketTime) : 0);
 
 export function upgrade(state, name) {
@@ -118,7 +119,11 @@ export function trade(state, carrier = state.player, prioritizeRider = false) {
   if (!state.sold) state.marketTime = marketPeriod;
   state.sold += taken;
   const proceeds = taken * buyerPrice(state);
-  if (rider) state.coins += proceeds;
+  if (rider) {
+    const pocket = Math.min(proceeds, pocketRoom(state));
+    state.coins += pocket;
+    state.treasury += proceeds - pocket;
+  }
   else carrier.gold = proceeds;
   serve(state, taken);
   return proceeds;
@@ -199,11 +204,12 @@ export function assign(state, worker, lane) {
   return true;
 }
 
-export function hire(state, role, train = false, lane = null) {
-  if (!roles.includes(role) || !onsite(state, 'crew')) return false;
+export function hire(state, role, train = false, lane = null, automatic = false) {
+  if (!roles.includes(role) || !(automatic ? operational(state, 'crew') : onsite(state, 'crew'))) return false;
+  const office = staffing(state,'crew');
   const count = crewCount(state, role);
   const price = train ? trainingPrice(state, role) : hirePrice(state, role);
-  if (state.coins < price) return false;
+  if (state.coins + (automatic ? state.treasury : 0) < price) return false;
   if (train) {
     if (!count || state.training[role] >= maxTraining(state)) return false;
     state.training[role]++;
@@ -218,11 +224,12 @@ export function hire(state, role, train = false, lane = null) {
       moving: false,
       efficiency: relativeStrength(count),
     };
-    if (!assign(state, worker, lane)) return false;
+    if (lane !== null && !world(state).roads.has(lane)) return false;
+    Object.assign(worker, { assignment: lane, lane, path: [], wait: 0, task: '', hp: 30 });
+    office.targets[role] = Math.max(office.targets[role] || 0, count + 1);
     state.workers.push(worker);
   }
-  state.coins -= price;
-  return true;
+  return pay(state, price, automatic);
 }
 
 export function collect(state) {
@@ -279,6 +286,13 @@ function chooseRoad(state, w) {
 }
 
 function plan(state, w, blocks) {
+  if (w.role === 'courier') {
+    const target = w.gold ? state.player : door(world(state).byId.get('treasury'));
+    w.task = w.gold ? 'Bringing pocket coins' : 'Collecting treasury coins';
+    w.path = distance(w,target) > 0.7 ? route(w,target,blocks) : [];
+    w.wait = 0.3;
+    return;
+  }
   const trader = w.role === 'trader';
   if (
     (!w.load && !w.gold) ||
@@ -347,6 +361,18 @@ export function labor(state, blocks, dt, prioritizeRider = false) {
       w.x += ((next.x - w.x) * step) / (d || 1);
       w.z += ((next.z - w.z) * step) / (d || 1);
       if (d <= step + 0.03) w.path.shift();
+    }
+    if (w.role === 'courier') {
+      if (w.gold && distance(w,state.player) < 1.5) {
+        const amount = Math.min(w.gold, pocketRoom(state));
+        state.coins += amount;
+        w.gold -= amount;
+      } else if (!w.gold && distance(w,door(world(state).byId.get('treasury'))) < 1.38) {
+        const amount = Math.min(state.treasury, cap, pocketRoom(state));
+        state.treasury -= amount;
+        w.gold = amount;
+      }
+      continue;
     }
     if (w.lane === null) continue;
     const near = (id) => distance(w, door(world(state).byId.get(id))) < 0.68;

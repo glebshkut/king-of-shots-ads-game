@@ -185,6 +185,7 @@ test('patrol and enemy classes respect air and ground targets', () => {
   const s = funded();
   const target = (type) => ({ type, x: 1.52, z: -2, lane: 0, hp: 50, attack: 0, hit: 0 });
   for (const kind of companies) {
+    if(s.staffing?.army) s.staffing.army.wait=0;
     assert.ok(enlist(s, kind, 0));
     const unit = s.army.at(-1);
     s.army = [unit];
@@ -218,6 +219,7 @@ test('automatic patrols and workers split up when every road needs help', () => 
     s.drops.push({ ...road.far, id: ++s.ids, lane: road.id, value: 3 });
     hire(s, 'collector');
     hire(s, 'trader');
+    if(s.staffing?.army) s.staffing.army.wait=0;
     enlist(s, companies[0]);
   }
   labor(s, obstaclesFor(s), 0.033);
@@ -301,15 +303,17 @@ test('Town Hall destruction ends play and freezes the simulation', () => {
 
 test('new villages start with one defense site and unlock facilities as land is cleared', () => {
   const s = fresh();
+  s.seed = 100;
   assert.equal(world(s).roads.size, 1);
   assert.equal(world(s).towers.length, 1);
   assert.equal(world(s).houses.length, 1);
   assert.ok(!world(s).byId.has('range'));
   s.coins = 1000;
-  assert.ok(build(s, {id:'land.-2.-1'}));
+  const quiet = [...world(s).frontier.values()].find(plot => !plot.raid && plot.id !== 'west');
+  assert.ok(build(s, quiet));
   assert.equal(world(s).roads.size, 1);
   assert.ok(world(s).byId.has('range'));
   assert.ok(world(s).towers.length > 1);
-  assert.ok(build(s, {id:'west'}));
+  assert.ok(build(s, [...world(s).frontier.values()].find(plot => plot.raid)));
   assert.ok(world(s).roads.size > 1);
 });

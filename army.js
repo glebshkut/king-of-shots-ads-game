@@ -1,3 +1,4 @@
+import { staffing, interval, pay } from './staffing.js';
 import { difficulty } from './difficulty.js';
 import { world, onsite, door } from './map.js';
 import { priceStep, relativeStrength, hallBonus, recordHire, nextHire, siegeDay } from './progression.js';
@@ -85,14 +86,17 @@ export function post(state, unit, lane) {
   return true;
 }
 
-export function enlist(state, kind, lane = null) {
-  if (!onsite(state, 'army')) return false;
+export function enlist(state, kind, lane = null, automatic = false) {
+  if (!(automatic ? state.facilities.army > 0 : onsite(state,'army'))) return false;
+  const office = staffing(state,'army');
+  if (office.wait > 0) return false;
   if (lane !== null && !world(state).roads.has(lane)) return false;
   kind = classes[kind?.id];
   if (!kind) return false;
   const cost = unitCost(state, kind);
-  if (state.coins < cost || companySize(state, kind.id) >= troopLimit(state)) return false;
-  state.coins -= cost;
+  if (companySize(state, kind.id) >= troopLimit(state) || !pay(state,cost,automatic)) return false;
+  office.targets[kind.id] = Math.max(office.targets[kind.id] || 0, companySize(state,kind.id)+1);
+  office.wait = interval(office);
   recordHire(state, kind.id);
   state.army.push({
     ...door(world(state).byId.get('army')),
@@ -188,10 +192,10 @@ export function patrol(state, dt, events, blocks) {
   }
 }
 
-export function engage(state, enemy, dt, events) {
+export function engage(state, enemy, dt, events, buildingDistance = Infinity) {
   let victim;
   const ranged = enemy.type === 'ranger';
-  let best = ranged ? 5.36 : 1.48;
+  let best = Math.min(buildingDistance, ranged ? 5.36 : 1.48);
   for (const u of state.army) {
     if (u.hp <= 0 || (ranged && !altitude(u)) || (!ranged && !altitude(enemy) && altitude(u))) continue;
     const d = distance(u, enemy);
@@ -200,17 +204,21 @@ export function engage(state, enemy, dt, events) {
       best = d;
     }
   }
+  for (const u of [state.player, ...state.workers]) {
+    const d = distance(u,enemy);
+    if ((u.hp ?? 30) > 0 && d < best) { victim = u; best = d; }
+  }
   if (!victim) return false;
   enemy.moving = false;
   enemy.angle = Math.atan2(enemy.z - victim.z, victim.x - enemy.x);
   enemy.attack -= dt;
   if (enemy.attack <= 0) {
     const damage = (enemy.brute ? 9 : ranged ? 6 : 3) + Math.floor(siegeDay(state) * 0.65);
-    victim.hp = Math.max(0, victim.hp - Math.max(1, Math.round(damage * difficulty(state).damage)));
+    victim.hp = Math.max(0, (victim.hp ?? 30) - Math.max(1, Math.round(damage * difficulty(state).damage)));
     victim.hit = 0.171;
     enemy.attack = 1.14;
     events.push({ type: ranged ? 'shot' : 'strike', source: enemy, target: victim });
-    if (!victim.hp) events.push({ type: 'fallen', target: victim });
+    if (!victim.hp && victim !== state.player && !victim.role) events.push({ type: 'fallen', target: victim });
   }
   return true;
 }

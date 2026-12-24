@@ -19,6 +19,7 @@ import {
   marketLeft,
   resetIn,
   withdrawable,
+  withdraw,
   storeHelmets,
   storeCapacity,
   nearestStore,
@@ -217,11 +218,12 @@ function sell(ordered = false) {
     show('Rebuild the market first, or store your helmets.');
     return;
   }
+  const before = state.coins;
   const sold = trade(state);
   if (!sold) {
-    const full = pocketRoom(state) < buyerPrice(state);
+    const full = pocketRoom(state) + vaultRoom(state) < buyerPrice(state);
     if (ordered || full) {
-      if (full) show('Pocket full · Spend coins or store your helmets.', 3.5);
+      if (full) show('Pocket and treasury full · Spend coins to make room.', 3.5);
       else if (!demand(state)) show('You’re first in line for the next buyer.');
       else show('Your turn in ' + resetIn(state) + 's · Helmets reserved.');
     }
@@ -232,7 +234,7 @@ function sell(ordered = false) {
   state.personalSale = true;
   audio.play('sale');
   view.burst(state.player.x, state.player.z, 1.72, 'coin', 16);
-  floatText(state.player, sold + ' pocket coins', 3.53);
+  floatText(state.player, (state.coins-before) + ' pocket · ' + (sold-state.coins+before) + ' treasury', 3.53);
   if (state.helmets) show(state.helmets + ' helmets left · Tap Cargo to store them.');
   persist();
 }
@@ -459,6 +461,7 @@ get('difficulty').onchange = event => { setDifficulty(state, event.target.value)
 function emergency() {
   if (menu.open || state.phase === 'lost' || overlay() || state.emergencyCooldown > 0) return;
   handle(game.emergencyAttack(state));
+  view.pulse(state.player.x,state.player.z,6);
   view.burst(state.player.x, state.player.z, 1, 'coin', 20);
   persist();
 }
@@ -769,10 +772,14 @@ function movementStep(dt) {
     else show('The path to ' + destination.name + ' is blocked.');
   }
   nextTrade -= dt;
-  if (!order && !movement.length && !input && nextTrade <= 0) {
+  if (nextTrade <= 0) {
     nextTrade = 0.18;
     if (state.player.gold && atSite(state, place('treasury'))) deposit();
-    else if (waitingToSell && atSite(state, place('market'))) sell();
+    if (atSite(state,place('treasury')) && withdrawable(state)>0) {
+      const amount=withdraw(state);
+      if (amount) floatText(p,'+'+amount+' pocket coins',2.5);
+    }
+    if (state.helmets && saleLimit(state)>0 && atSite(state,place('market'))) sell();
   }
 }
 
@@ -845,6 +852,10 @@ function handle(events) {
       audio.play('hit');
       floatText(target, '−' + value, 2.85);
       view.burst(target.x + 1, target.z + 0.87, 1, 'blood', 5);
+    } else if (type === 'riderDown') {
+      cancelOrders();
+      movement = [];
+      show('Rider rescued at the Town Hall.',3);
     } else if (type === 'breach') {
       show('Gate breached! Protect the keep.');
     } else if (type === 'siege') {
@@ -1304,6 +1315,7 @@ function repairInfo(site) {
   const max = id === 'hall' ? game.maxHP(state.levels) : id === 'walls' ? game.gateHP(state.levels) : site.workplace ? workplaceHP(state,id) : game.towerHP(state.levels[id]);
   return hp < max ? {pool,key,max,cost:Math.ceil((max-hp)/4)} : null;
 }
+get('quick-sale').onclick = () => sell(true);
 get('repair').onclick = () => {
   const r = repairInfo(selected);
   if (!r || !atSite(state,selected) || state.coins < r.cost || state.phase === 'lost') return;
@@ -1319,6 +1331,8 @@ function context() {
   const site = selected,
     id = site?.id || '',
     level = state.levels[id] || 0;
+  get('quick-sale').hidden = site?.id !== 'market' || !operational(state,'market') || !atSite(state,site);
+  get('quick-sale').disabled = !state.helmets || pocketRoom(state)+vaultRoom(state)<buyerPrice(state);
   const repair = repairInfo(site);
   get('repair').hidden = !repair || !atSite(state,site);
   if (repair) {
@@ -1511,9 +1525,9 @@ const lessons = [
   ['collect','Ride to your first fallen helmet', () => state.helmets > 0 || state.personalSale],
   ['market','Sell helmets for pocket coins', () => state.personalSale],
   ['tower','Build your first North bridge tower', () => state.levels.north > 0],
-  ['grow','Open the map to clear your first forest plot', () => state.land.length > 0],
   ['crew','Hire a collector and trader to earn gold', () => ['collector','trader'].every(role => state.workers.some(w => w.role === role))],
   ['army','Recruit a guard to defend a bridge', () => state.army.length > 0],
+  ['grow','Open the map to clear your first forest plot', () => state.land.length > 0],
 ];
 let learned = [];
 try { learned = JSON.parse(localStorage.getItem('alderwatch-lessons')) || []; } catch {}
@@ -1542,6 +1556,10 @@ get('lesson').onclick = () => {
 };
 function hud() {
   updateGuide();
+  get('rider-health').value = Math.ceil(state.player.hp);
+  const riderHP = get('rider-label');
+  const healthText = 'Rider ' + Math.ceil(state.player.hp) + '/100';
+  if (riderHP.textContent !== healthText) riderHP.textContent = healthText;
   refreshMarkers();
   const away = distance(state.player, place('hall')) > 17;
   const alert = underAttackUntil > time;

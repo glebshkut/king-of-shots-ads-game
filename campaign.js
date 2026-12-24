@@ -1,3 +1,6 @@
+import {staffing} from './staffing.js';
+import {hire, crewCount} from './economy.js';
+import {enlist, companies, companySize} from './army.js';
 import { difficulty } from './difficulty.js';
 import { world, invalidate, sites, limit, riverX, crossings, roadPoint, atSite, rebuildCost } from './map.js';
 import { distance, obstacles, unstick } from './navigation.js';
@@ -52,7 +55,7 @@ export function fresh() {
     emergencyCooldown: 0,
     gate: 0,
     fired: 0,
-    player: { x: 0, z: 1, angle: -0.491, pace: 0, y: 0, gold: 0 },
+    player: { hp: 100, x: 0, z: 1, angle: -0.491, pace: 0, y: 0, gold: 0 },
     enemies: [],
     drops: [
       { id: 1, x: 2.08, z: 0.87, value: 1, lane: 0 },
@@ -66,7 +69,7 @@ export function fresh() {
     ids: 2,
     army: [],
     workers: [],
-    training: { collector: 1, trader: 1 },
+    training: { collector: 1, trader: 1, courier: 1 },
     towerHealth: { north: 0, south: 0 },
     best: 1,
     roadTimers: {},
@@ -108,6 +111,8 @@ function prepareVillage(state) {
     delete state.cooldown;
   }
   state.version = 5;
+  state.training.courier ??= 1;
+  state.player.hp ??= 100;
   state.difficulty ??= 'normal';
   state.emergencyCooldown ??= 0;
   state.ranks.warehouse ??= 1;
@@ -494,7 +499,7 @@ function march(state, enemy, dt, events, rally) {
   const target = assaultTarget(state, enemy, rally);
   enemy.targetId = target?.id || null;
   if (target) rally.set(target.id, (rally.get(target.id) || 0) + 1);
-  if (!enemy.approaching && engage(state, enemy, dt, events)) return;
+  if (!enemy.approaching && engage(state, enemy, dt, events, target ? Math.max(0,distance(enemy,target)-(target.r || 0)) : Infinity)) return;
   const reach = target ? (target.r || 0.52) + (enemy.type === 'ranger' ? 1.97 : 0.71) : 0;
   if (target && distance(enemy, target) <= reach) {
     enemy.moving = false;
@@ -630,6 +635,21 @@ export function battle(state, units, dt) {
   if (state.hp <= 0) { resolve(state, events); return events; }
   state.emergencyCooldown = Math.max(0, (state.emergencyCooldown || 0) - dt);
   state.hallAlarm = Math.max(0, (state.hallAlarm || 0) - dt);
+  const p = state.player;
+  if (p.hp <= 0) {
+    Object.assign(p, {x: keep.door[0], z: keep.door[1], hp: 35});
+    events.push({type:'riderDown'});
+  }
+  p.hp = Math.min(100, (p.hp ?? 100) + dt * (distance(p,keep) < 6 ? 4 : 0.65));
+  for (const site of ['crew','army']) {
+    const office = staffing(state,site);
+    office.wait = Math.max(0,office.wait-dt);
+    if (!office.enabled || office.wait > 0 || !operational(state,site)) continue;
+    for (const [kind,target] of Object.entries(office.targets)) {
+      if (site === 'crew' && crewCount(state,kind) < target && hire(state,kind,false,null,true)) { office.wait=3; break; }
+      if (site === 'army' && companySize(state,kind) < target && enlist(state,companies.find(c=>c.id===kind),null,true)) break;
+    }
+  }
   tick(state, dt, events);
   waves(state, dt, events);
   patrol(state, dt, events, obstaclesFor(state));
@@ -650,6 +670,11 @@ export function battle(state, units, dt) {
     if (enemy.hp > 0) march(state, enemy, dt, events, rally);
     if (!state.hp) break;
   }
+  for (const worker of state.workers.filter(w => w.hp === 0)) {
+    if (worker.gold) state.treasury += worker.gold;
+    if (worker.load) state.drops.push({id:++state.ids,x:worker.x,z:worker.z,lane:worker.lane ?? 0,value:worker.load});
+  }
+  if (state.workers.some(w => w.hp === 0)) state.workers = state.workers.filter(w => w.hp !== 0);
   removeFallen(state);
   resolve(state, events);
   return events;

@@ -11,7 +11,7 @@ Begin with one cottage, one North bridge approach and a single tower site. Clear
 ## Your first sale
 
 1. Ride toward the two glowing helmets on the road to the bridges. Your rider picks them up and stacks them on the saddle.
-2. Open the striped market and choose **Sell carried helmets now**. Your order gets priority over traders on the way there. Each waiting buyer buys one helmet. Each sale pays into your pocket immediately. Unsold helmets stay on the saddle if your pocket fills.
+2. Open the striped market and choose **Sell carried helmets now**. Your order gets priority over traders on the way there. Each waiting buyer buys one helmet. Each sale pays into your pocket immediately. Extra coins go to the treasury. Helmets stay on the saddle when neither can accept another sale.
 3. Spend your pocket coins at a building. Building, hiring and upgrades use only the coins in your pocket. Workers carry their sale proceeds to the treasury. Withdraw those coins to spend them.
 4. Buy a tower at the North bridge for 10 gold. Your rider and towers fire automatically. Stay near the first tower when the siege warning appears.
 
@@ -131,3 +131,9 @@ Collectors deliver their haul to the larger warehouse beside the market. Traders
 Open **Pause** and choose **Easy**, **Normal**, or **Hard**. Difficulty changes enemy health, damage, movement speed, raid frequency and siege frequency immediately, including current enemies. Your selection is saved and carries into a new game. Normal preserves the original balance.
 
 Press **Space** or tap **Attack** to strike nearby ground and flying enemies within six paces. The attack has a 12-second cooldown, which stops while paused. Town Hall upgrades increase its damage.
+
+At the market, nearby riders sell automatically when there is a buyer and counter capacity. Personal sales fill the pocket first and the treasury receives the overflow. Ride up to the treasury to withdraw available coins, or hire a courier at Workers to carry funds to you.
+
+The rider has 100 HP and regenerates faster near the Town Hall. A fallen rider returns to the hall with 35 HP. The attack ring turns mint when Space is ready and blue-gray during cooldown. Workers and guards can fall in combat. Enable auto-hire at their workplace to restore the largest number you have hired of each type, using treasury coins first. Cancel it there at any time. Barracks recruits share a 60-second timer. Paid barracks levels shorten the interval for this village and survive rebuilding.
+
+See [the interface style guide](UI-STYLE.md) when adding or changing controls.

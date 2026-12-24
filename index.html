@@ -304,7 +304,7 @@
       <div id="toast" role="status"></div>
       <div id="context" hidden>
         <strong id="site-title"></strong><span id="site-info"></span>
-        <button id="action"></button><button id="repair" class="secondary" hidden><span>Repair to full</span><span class="cost"><svg aria-hidden="true"><use href="#i-coin"></use></svg><span id="repair-cost"></span></span></button>
+        <button id="quick-sale" class="primary" hidden>Sell helmets</button><button id="action"></button><button id="repair" class="secondary" hidden><span>Repair to full</span><span class="cost"><svg aria-hidden="true"><use href="#i-coin"></use></svg><span id="repair-cost"></span></span></button>
       </div>
       <div class="help"><kbd>WASD</kbd> Ride <kbd>E</kbd> Build</div>
       <button id="map" aria-expanded="false" aria-controls="atlas" title="Open village map · M">
@@ -337,13 +337,15 @@
             <div id="market-status"></div>
           </div>
           <div id="market-panel" hidden>
-            <p>Sell carried helmets now exchanges them with waiting buyers. Store helmets takes them to a depot for your traders to sell later. Storage and market upgrades do not sell helmets.</p>
+
+            <button id="visit-shop" class="primary">Sell helmets</button>
+            <p>Buyers pay into your pocket. Extra coins go to the treasury. Store helmets to let traders sell them later.</p>
             <div class="balance"><span id="customers"></span><span id="rate"></span></div>
             <div id="line" aria-label="Waiting buyers and patience"></div>
             <div id="line-status"></div>
             <div class="row">
               <button id="promote" class="secondary"></button>
-              <button id="visit-shop" class="primary">Trade helmets</button>
+
             </div>
             <div class="row" id="unload" hidden>
               <button id="store-helmets" class="secondary"></button>
@@ -357,7 +359,7 @@
             ><select id="new-road"></select>
           </div>
           <div id="options"></div>
-          <div id="roster"></div>
+          <div id="staff-controls" hidden><button class="secondary" id="auto-hire"></button><button class="secondary" id="recruit-speed"></button><small id="staff-status"></small></div><div id="roster"></div>
           <div id="ledger"></div>
         </div>
       </section>
@@ -425,7 +427,7 @@
       <button id="lesson" hidden><svg aria-hidden="true"><use href="#i-compass"></use></svg><span class="lesson-long"></span><span class="lesson-short"></span><span aria-hidden="true">→</span></button>
       <button id="emergency" type="button" aria-keyshortcuts="Space" aria-label="Emergency attack" title="Attack nearby enemies (Space)">
         <svg aria-hidden="true"><use href="#i-bow"></use></svg>
-        <span>Attack</span><kbd>Space</kbd><span id="attack-countdown" hidden></span>
+        <span>Attack</span><small id="rider-label">Rider 100/100</small><progress id="rider-health" value="100" max="100" aria-label="Rider health"></progress><kbd>Space</kbd><span id="attack-countdown" hidden></span>
       </button>
       <div id="stick" hidden><i></i></div>
       <dialog id="menu">
@@ -451,7 +453,7 @@
           </p>
           <p>
             <b>Trade</b> by riding over helmets, then tapping the helmet counter. You get priority over
-            traders as you approach the stall. Personal sales pay into your pocket. Traders deliver their gold to the treasury. Tap
+            traders as you approach the stall. Personal sales fill your pocket first, then the treasury. Traders deliver their gold to the treasury. Tap
             <b>Treasury → Withdraw</b> to fill your pocket.
           </p>
           <p>

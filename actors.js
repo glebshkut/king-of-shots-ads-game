@@ -150,11 +150,11 @@ function unitMesh(type) {
   const archer = role === 'archer' || role === 'ranger',
     knight = role === 'brute' || role === 'warlord' || role === 'breaker';
   const blue = allied || role === 'archer';
-  const helper = type === 'collector' || type === 'trader';
+  const helper = ['collector','trader','courier'].includes(type);
   const buyer = type.startsWith('buyer-');
   const villager = type === 'villager' || helper || buyer;
   const uniform = buyer
-    ? [0x249c90, 0xe58135, 0x8654ad, 0x4178ae, 0xd96b74, 0x83a83a][Number(type.slice(-1))]
+    ? [0x267257, 0xad3736, 0x376954, 0xb3463a, 0x933943, 0x567d46][Number(type.slice(-1))]
     : type === 'collector'
       ? 0x1aa68d
       : type === 'trader'
@@ -276,7 +276,7 @@ export function unit(parent, type) {
     root.userData.purchase = purchase;
   }
   if (type.startsWith('ally-')) unitRing(root, 'ally', 0.526, 0x74ffff, 0.8, 0.06);
-  if (type === 'collector' || type === 'trader') {
+  if (['collector','trader','courier'].includes(type)) {
     root.userData.pack = group(root, -0.578, 1.08, 0);
     root.userData.coins = group(root, -0.57, 1.14, -0.395);
     root.userData.coins.scale.setScalar(0.72);

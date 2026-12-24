@@ -2674,3 +2674,20 @@ option {
   grid-template-rows: 44px 44px;
   align-content: start;
 }
+
+#quick-sale, #visit-shop { min-height:44px; pointer-events:auto; }
+#visit-shop { width:100%; margin:6px 0 10px; }
+#staff-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:6px; margin:10px 0; }
+#staff-controls[hidden], #quick-sale[hidden] { display:none; }
+#staff-status { grid-column:1/-1; color:#d3d8d8; line-height:1.45; }
+#staff-controls button[aria-pressed="true"] { border-color:#e0b66c; }
+#rider-health { position:absolute; left:8%; bottom:3px; width:84%; height:4px; border:0; border-radius:4px; overflow:hidden; accent-color:#80deb1; }
+#rider-health::-webkit-progress-bar { background:#263040; }
+#rider-health::-webkit-progress-value { background:#80deb1; }
+#quick-sale:focus-visible, #visit-shop:focus-visible, #staff-controls button:focus-visible { outline:2px solid #ffdb82; outline-offset:2px; }
+@media (hover:hover) { .secondary:enabled:hover, .primary:enabled:hover { filter:brightness(1.1); } }
+#emergency { padding-bottom:20px; }
+#rider-label { position:absolute; bottom:6px; left:0; right:0; text-align:center; color:#c7e6d8; font:600 10px/1 system-ui; }
+@media (pointer:coarse), (max-width:760px) {
+  #game:has(#quick-sale:not([hidden])) #context { bottom:calc(var(--bottom) + 135px); }
+}
