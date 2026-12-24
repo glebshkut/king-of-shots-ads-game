@@ -11,8 +11,8 @@ Ride between two river crossings. Pick up the helmets that raiders drop, build u
 ## Your first sale
 
 1. Ride toward the two glowing helmets on the road to the bridges. Your rider picks them up and stacks them on the saddle.
-2. Open the striped market and choose **Sell carried helmets now**. Your order gets priority over traders on the way there. Each waiting buyer buys one helmet. Your rider takes the gold to the chest.
-3. Open **Treasury → Withdraw**. Building, hiring and upgrades use only the coins in your pocket. A full treasury blocks new sales, including sales by traders.
+2. Open the striped market and choose **Sell carried helmets now**. Your order gets priority over traders on the way there. Each waiting buyer buys one helmet. Each sale pays into your pocket immediately. Unsold helmets stay on the saddle if your pocket fills.
+3. Spend your pocket coins at a building. Building, hiring and upgrades use only the coins in your pocket. Workers carry their sale proceeds to the treasury. Withdraw those coins to spend them.
 4. Buy a tower at either bridge for 10 gold. Your rider and towers fire automatically. Stay near the first tower when the siege warning appears.
 
 ## Controls

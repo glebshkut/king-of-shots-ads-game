@@ -73,7 +73,7 @@ function saved(t, fixture) {
   });
 }
 
-test('the rider needs a customer, a delivery and an explicit withdrawal', () => {
+test('personal sales pay directly into pocket coins', () => {
   const s = village();
   s.stores[0] = 4;
   s.stores[1] = 2;
@@ -87,14 +87,14 @@ test('the rider needs a customer, a delivery and an explicit withdrawal', () => 
   assert.equal(s.market.leaving.filter((p) => p.paid).length, 3);
   assert.equal(storedHelmets(s), 2);
   assert.equal(s.treasury, 0);
-  assert.equal(s.coins, before);
+  assert.equal(s.coins, before + 3 * rate);
   assert.equal(withdraw(s), 0);
   assert.equal(trade(s), 0);
-  assert.equal(deliver(s), 3 * rate);
+  assert.equal(deliver(s), 0);
   assert.equal(deliver(s), 0);
   assert.equal(trade(s), 0);
-  assert.equal(s.coins, before);
-  assert.equal(withdraw(s), 3 * rate);
+  assert.equal(s.coins, before + 3 * rate);
+  assert.equal(withdraw(s), 0);
   assert.equal(s.coins, 30);
   assert.equal(s.treasury, 0);
 });
@@ -111,8 +111,10 @@ test('simultaneous traders and dawn respect reserved space, whole helmets and th
   assert.equal(trade(s, worker), unit);
   assert.equal(worker.load, 3);
   assert.equal(transit(s), unit);
+  s.coins = 40;
   assert.equal(trade(s), 0);
   assert.equal(s.helmets, 8);
+  s.coins = 20;
   assert.equal(vaultRoom(s), 7 - unit);
   s.clock = 59.99;
   s.phase = 'night';
@@ -132,6 +134,7 @@ test('simultaneous traders and dawn respect reserved space, whole helmets and th
   s.treasury = 0;
   run(s, 8);
   assert.equal(marketLeft(s), 4);
+  s.coins = 0;
   assert.equal(saleLimit(s), 4);
   trade(s);
   assert.equal(marketLeft(s), 0);
@@ -199,6 +202,7 @@ test('queue, patience, trade volume, depots, pocket and treasury have separate p
 test('selling out in a rush starts a fair and timeouts break a streak', () => {
   const s = village();
   s.ranks.exchange = 3;
+  s.ranks.pocket = 5;
   s.ranks.vault = 3;
   advertise(s);
   run(s, 6);
@@ -347,6 +351,7 @@ test('moving a busy market suspends sales until buyers walk to the new stall', (
   run(s, 11);
   assert.equal(demand(s), 6);
   assert.ok(distance(first, world(s).byId.get('market')) < 2);
+  s.coins = 0;
   assert.equal(trade(s), 35);
 });
 

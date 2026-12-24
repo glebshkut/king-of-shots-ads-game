@@ -372,6 +372,11 @@ function spawn(state, lane, breaker = false) {
 function waves(state, dt, events) {
   const dark = state.phase === 'night';
   const day = siegeDay(state);
+  const development = state.land.length + state.levels.hall - 1 +
+    state.army.length * 0.5 + state.workers.length * 0.5 +
+    Object.values(state.towerHealth).filter(hp => hp > 0).length;
+  const pressure = Math.min(1.35, 0.3 + development * 0.12 + Math.min(0.2, (state.day - 1) * 0.03));
+  dt *= pressure;
   state.next -= dt * difficulty(state).frequency;
   if (state.next <= 0) {
     spawn(state, state.bridge || 0);

@@ -2580,3 +2580,5 @@ option {
 @media (max-height: 500px) and (min-width: 655px) {
   #emergency { bottom: calc(var(--bottom) + 66px); }
 }
+#lesson { position:fixed; left:var(--left); bottom:calc(var(--bottom) + 80px); max-width:min(48vw,265px); padding:9px 12px; border:1px solid #b59963; border-radius:12px; background:#152a39; color:#ffe2a4; font-weight:650; z-index:10; }
+#repair { background:#234d46; color:#ffedc9; padding:8px; border-radius:8px; }

@@ -80,9 +80,11 @@ test('building, recruiting, upgrades, assignments, moving and trading require a 
   assert.ok(enlist(s, companies[0]));
   arrive(s, 'market');
   assert.equal(post(s, s.army[0], 1), false);
+  s.coins = 0;
   assert.equal(economy.trade(s), 15);
   assert.equal(economy.deliver(s), 0);
-  assert.equal(s.player.gold, 15);
+  assert.equal(s.player.gold, 0);
+  assert.equal(s.coins, 15);
   assert.equal(s.treasury, 18);
 });
 
@@ -114,7 +116,7 @@ test('an undefended starter tower takes real damage from siege groups and can be
   assert.ok(build(s, { id: 'north' }));
   Object.assign(s.player, { x: 0, z: 1 });
   game.recruit(units, s);
-  const events = advance(s, 55, units);
+  const events = advance(s, 135, units);
   assert.ok(s.sent >= 40);
   assert.ok(events.some((e) => e.type === 'hit' && e.target.id === 'north'));
   assert.ok(events.some((e) => e.type === 'destroyed' && e.target.id === 'north'));
@@ -163,7 +165,7 @@ test('ruined workplaces stop local business until paid reconstruction, including
   assert.ok(economy.trade(s) > 0);
 });
 
-test('fallen soldiers leave the roster permanently and re-hiring costs more', () => {
+test('fallen soldiers leave the roster permanently and replacement uses the starting price', () => {
   const s = sandbox(),
     kind = companies[0];
   arrive(s, 'army');
@@ -181,7 +183,7 @@ test('fallen soldiers leave the roster permanently and re-hiring costs more', ()
   game.battle(s, [], 0.02);
   assert.equal(s.army.length, 0);
   assert.equal(post(s, guard, 0), false);
-  assert.ok(unitCost(s, kind) > first);
+  assert.equal(unitCost(s, kind), first);
   assert.ok(enlist(s, kind, 1));
   assert.equal(s.army[0].lane, 1);
   assert.equal(s.army[0].hp, kind.hp);
@@ -194,6 +196,7 @@ test('an explicit rider order reserves actual buyers and counter space ahead of 
   const worker = s.workers[0];
   worker.load = 5;
   arrive(s, 'market', worker);
+  s.coins = 0;
   const quote = buyerPrice(s);
   assert.equal(economy.trade(s, worker, true), quote);
   assert.equal(worker.load, 4);

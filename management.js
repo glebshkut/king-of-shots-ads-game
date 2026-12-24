@@ -33,6 +33,7 @@ import {
   marketLeft,
   resetIn,
   vaultRoom,
+  pocketRoom,
   nearestStore,
 } from './economy.js';
 
@@ -275,16 +276,16 @@ export function management(state, actions) {
     get('rate').innerHTML = icon('coin') + cost + ' / helmet';
     const first = m.queue[0];
     const until = first?.arrived ? Math.ceil(patience(state) - first.wait) + 's left' : 'Buyers arriving';
-    const room = vaultRoom(state);
+    const room = pocketRoom(state);
     get('line-status').textContent =
       until +
       ' · ' +
-      (room < cost ? 'Treasury full' : marketLeft(state) + ' trades left') +
+      (room < cost ? 'Pocket full' : marketLeft(state) + ' trades left') +
       (resetIn(state) ? ' · Reset ' + resetIn(state) + 's' : '');
     get('visit-shop').textContent = state.player.gold
       ? 'Deliver gold'
       : room < cost
-        ? 'Open treasury'
+        ? 'Pocket full'
         : state.helmets
           ? 'Sell carried helmets now'
           : storedHelmets(state)
@@ -292,7 +293,7 @@ export function management(state, actions) {
             : state.drops.some((d) => !d.setAside)
               ? 'Find helmets'
               : 'No helmets';
-    get('visit-shop').disabled = get('visit-shop').textContent === 'No helmets';
+    get('visit-shop').disabled = get('visit-shop').textContent === 'No helmets' || (!state.player.gold && room < cost);
     const loaded = state.helmets > 0;
     get('unload').hidden = get('cargo-help').hidden = !loaded;
     if (loaded) {
@@ -370,7 +371,7 @@ export function management(state, actions) {
         state.helmets,
         storedHelmets(state),
         state.helmets && nearestStore(state)?.id,
-        vaultRoom(state),
+        pocketRoom(state),
         demand(state),
         m.served,
         m.lost,
@@ -499,8 +500,7 @@ export function management(state, actions) {
     }
   };
   get('visit-shop').onclick = () => {
-    if (!state.player.gold && vaultRoom(state) < buyerPrice(state)) {
-      show('treasury');
+    if (!state.player.gold && pocketRoom(state) < buyerPrice(state)) {
       return;
     }
     show('');

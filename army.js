@@ -45,7 +45,7 @@ const classes = Object.fromEntries(companies.map((c) => [c.id, c]));
 export const companySize = (state, id) => state.army.filter((w) => w.type === id).length;
 export const troopLimit = (state) =>
   6 + state.levels.hall * 2 + Math.min(state.land.length * 2, 4 * state.levels.hall);
-export const unitCost = (state, kind) => priceStep(kind.cost, nextHire(state, kind.id));
+export const unitCost = (state, kind) => priceStep(kind.cost, companySize(state, kind.id));
 export const maxUnitHP = (unit) => classes[unit.type].hp;
 export const altitude = (actor) => (actor.type === 'wing' ? 2.27 : 0);
 

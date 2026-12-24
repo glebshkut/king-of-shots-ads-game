@@ -70,8 +70,9 @@ export const withdrawable = (state) => Math.min(state.treasury, capacity(state, 
 export const marketLeft = (state) => Math.max(0, capacity(state, 'exchange') - state.sold);
 export const transit = (state) => state.player.gold + state.workers.reduce((v, w) => v + w.gold, 0);
 export const vaultRoom = (state) => capacity(state, 'vault') - state.treasury - transit(state);
-export const saleLimit = (state) =>
-  Math.max(0, Math.min(demand(state), marketLeft(state), Math.floor(vaultRoom(state) / buyerPrice(state))));
+export const pocketRoom = state => Math.max(0, capacity(state, "pocket") - state.coins);
+export const saleLimit = (state, rider = true) =>
+  Math.max(0, Math.min(demand(state), marketLeft(state), Math.floor((rider ? pocketRoom(state) : vaultRoom(state)) / buyerPrice(state))));
 export const resetIn = (state) => (state.marketTime > 0 ? Math.ceil(state.marketTime) : 0);
 
 export function upgrade(state, name) {
@@ -110,15 +111,17 @@ export function trade(state, carrier = state.player, prioritizeRider = false) {
   if (!operational(state, 'market') || distance(carrier, door(world(state).byId.get('market'))) > 1.38)
     return 0;
   const reserved = !rider && prioritizeRider && !state.player.gold ? state.helmets : 0;
-  const taken = Math.min(saleLimit(state) - reserved, rider ? state.helmets : carrier.load);
+  const taken = Math.min(saleLimit(state, rider) - reserved, rider ? state.helmets : carrier.load);
   if (taken <= 0) return 0;
   if (rider) state.helmets -= taken;
   else carrier.load -= taken;
   if (!state.sold) state.marketTime = marketPeriod;
   state.sold += taken;
-  carrier.gold = taken * buyerPrice(state);
+  const proceeds = taken * buyerPrice(state);
+  if (rider) state.coins += proceeds;
+  else carrier.gold = proceeds;
   serve(state, taken);
-  return carrier.gold;
+  return proceeds;
 }
 export function deliver(state, carrier = state.player) {
   if (distance(carrier, door(world(state).byId.get('treasury'))) > 1.38) return 0;
