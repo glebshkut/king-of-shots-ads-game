@@ -2582,3 +2582,23 @@ option {
 }
 #lesson { position:fixed; left:var(--left); bottom:calc(var(--bottom) + 80px); max-width:min(48vw,265px); padding:9px 12px; border:1px solid #b59963; border-radius:12px; background:#152a39; color:#ffe2a4; font-weight:650; z-index:10; }
 #repair { background:#234d46; color:#ffedc9; padding:8px; border-radius:8px; }
+
+#emergency {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #fff2d0;
+  background: linear-gradient(#a04d35, #703426);
+  border: 1px solid #edba73;
+  border-radius: 12px;
+  box-shadow: inset 0 1px #ffe4a455, 0 3px 0 #48261e, 0 5px 12px #08152155;
+}
+#emergency[hidden], #emergency:disabled kbd { display: none; }
+#emergency svg { width: 21px; height: 21px; }
+#emergency kbd { padding: 2px 5px; border: 1px solid #e8bd8180; border-radius: 4px; font-size: 11px; }
+#emergency:disabled { opacity: 1; background: #263747; color: #e4e0cf; border-color: #868575; }
+#emergency:active:enabled { transform: translateY(2px); }
+#emergency:focus-visible { outline: 2px solid #fff1b9; outline-offset: 3px; }
+#attack-countdown { font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { #emergency kbd { display: none; } }

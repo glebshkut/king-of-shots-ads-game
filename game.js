@@ -525,7 +525,12 @@ window.addEventListener('keydown', (event) => {
   audio.unlock();
   const key = event.key.toLowerCase();
   if (event.target.tagName === 'SELECT' && key !== 'escape') return;
-  if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) emergency(); return; }
+  if (event.code === 'Space' || event.key === ' ') {
+    if (overlay() || event.target.isContentEditable || event.target.matches?.('input, textarea')) return;
+    event.preventDefault();
+    if (!event.repeat) emergency();
+    return;
+  }
   if (key === 'm' && !event.repeat) {
     get('map').click();
     return;
@@ -1644,8 +1649,13 @@ function frame(timestamp) {
   const dt = previous ? Math.min(0.25, (timestamp - previous) / 1000) : 0;
   previous = timestamp;
   const remaining = Math.ceil(state.emergencyCooldown || 0);
-  get('emergency').textContent = remaining ? 'Attack · ' + remaining + 's' : matchMedia('(pointer: coarse)').matches ? 'Attack' : 'Attack · Space';
-  get('emergency').disabled = remaining > 0 || state.phase === 'lost';
+  const attack = get('emergency');
+  const countdown = get('attack-countdown');
+  const label = remaining ? remaining + 's' : '';
+  if (countdown.textContent !== label) countdown.textContent = label;
+  countdown.hidden = !remaining;
+  attack.disabled = remaining > 0 || state.phase === 'lost';
+  attack.hidden = overlay();
   const paused = menu.open || state.phase === 'lost';
   pausedRevision = paused ? view.revision : -1;
   if (!paused) {

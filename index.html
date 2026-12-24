@@ -423,7 +423,10 @@
         <button class="secondary" id="drop">Set down here</button>
       </div>
       <button id="lesson" hidden></button>
-      <button id="emergency" aria-label="Emergency attack · Space">Attack</button>
+      <button id="emergency" type="button" aria-keyshortcuts="Space" aria-label="Emergency attack" title="Attack nearby enemies (Space)">
+        <svg aria-hidden="true"><use href="#i-bow"></use></svg>
+        <span>Attack</span><kbd>Space</kbd><span id="attack-countdown" hidden></span>
+      </button>
       <div id="stick" hidden><i></i></div>
       <dialog id="menu">
         <div id="menu-title"></div>
