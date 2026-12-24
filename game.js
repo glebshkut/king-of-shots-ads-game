@@ -1353,7 +1353,13 @@ function context() {
   const bomb = get('tower-bomb');
   bomb.hidden = !site?.tower || !state.towerHealth[id] || !atSite(state,site);
   bomb.disabled = state.coins < 25 || !!state.bombs?.[id];
-  bomb.textContent = state.bombs?.[id] ? 'Bomb armed' : 'Arm bomb · 25 coins';
+  const armed = !!state.bombs?.[id];
+  const stamp = armed ? 'armed' : 'available';
+  if (bomb.dataset.state !== stamp) {
+    bomb.dataset.state = stamp;
+    bomb.innerHTML = armed ? 'Bomb armed' : 'Arm bomb ' + gold(25);
+  }
+  bomb.title = armed ? 'This tower already has a bomb' : state.coins < 25 ? 'Needs 25 pocket coins' : 'Explodes when this tower is destroyed';
   const repair = repairInfo(site);
   get('repair').hidden = !repair || !atSite(state,site);
   if (repair) {

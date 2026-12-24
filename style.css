@@ -2703,3 +2703,24 @@ option {
 #enemy-ratio { width:100%; accent-color:#efbc61; margin:10px 0; min-height:30px; }
 #enemy-ratio-value { float:right; font-variant-numeric:tabular-nums; }
 #tower-bomb[hidden] { display:none; }
+
+
+/* Building panels let map gestures pass through, but actions receive input. */
+#context .building-actions button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 11px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid #e5c8858a;
+  background: #354e64;
+  color: #fff2c4;
+  font: 700 13px/1.3 system-ui;
+}
+#context .building-actions button[hidden] { display: none; }
+#context .building-actions button:disabled { opacity: 1; background: #34424f; color: #c8ced1; border-color: #75818a; cursor: default; }
+#context .building-actions button:focus-visible { outline: 2px solid #ffdb82; outline-offset: 2px; }
+@media (hover:hover) { #context .building-actions button:enabled:hover { background: #456078; } }
