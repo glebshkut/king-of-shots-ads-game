@@ -11,7 +11,7 @@ Ride between two river crossings. Pick up the helmets that raiders drop, build u
 ## Your first sale
 
 1. Ride toward the two glowing helmets on the road to the bridges. Your rider picks them up and stacks them on the saddle.
-2. Tap **Helmets** to ride to the striped market. Your order gets priority over traders on the way there. Each waiting buyer buys one helmet. Your rider takes the gold to the chest.
+2. Open the striped market and choose **Sell carried helmets now**. Your order gets priority over traders on the way there. Each waiting buyer buys one helmet. Your rider takes the gold to the chest.
 3. Open **Treasury → Withdraw**. Building, hiring and upgrades use only the coins in your pocket. A full treasury blocks new sales, including sales by traders.
 4. Buy a tower at either bridge for 10 gold. Your rider and towers fire automatically. Stay near the first tower when the siege warning appears.
 
@@ -72,7 +72,7 @@ Prices rise with repeated purchases and the benefits of later upgrades taper off
 
 A day lasts one minute. Raids continue through 36 seconds of daylight and intensify for 24 seconds at night. Dawn pays the treasury, heals surviving patrols and repairs surviving defenses. New days bring stronger enemies, including armored warlords worth seven helmets.
 
-There is no final day or fixed edge to the village. When the keep falls, attackers retreat, the keep recovers and the next raids start at a lower difficulty. The day counter, land, surviving buildings, workers and supplies carry on. Ruins and casualties remain.
+There is no final day or fixed edge to the village. If the Town Hall is destroyed, the game ends. Start again through Pause → New game. When enemies damage the Town Hall, troops rally to its attackers and defenses prioritize those attackers within firing range.
 
 The game pauses when its tab is hidden. The browser stores your village locally. Available memory and browser storage set practical limits on extremely large villages.
 

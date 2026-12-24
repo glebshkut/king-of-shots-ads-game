@@ -121,7 +121,7 @@ function prepareVillage(state) {
   state.gate = Math.min(state.gate, gateHP(state.levels));
   for (const id of Object.keys(state.towerHealth))
     state.towerHealth[id] = Math.min(state.towerHealth[id], towerHP(state.levels[id]));
-  if (state.phase === 'lost' || state.hp <= 0) recover(state);
+  if (state.hp <= 0) state.phase = 'lost';
   // Preserve every coin and helmet if a previous save used larger increments.
   for (const [name, amount] of [
     ['vault', state.treasury + state.player.gold + state.workers.reduce((n, w) => n + w.gold, 0)],
@@ -445,7 +445,10 @@ export function assaultTarget(state, enemy, rally) {
 
 function damageBuilding(state, target, damage, events) {
   const id = target.id;
-  if (id === 'hall') state.hp = Math.max(0, state.hp - damage);
+  if (id === 'hall') {
+    state.hp = Math.max(0, state.hp - damage);
+    state.hallAlarm = 8;
+  }
   else if (id === 'walls') {
     state.gate = Math.max(0, state.gate - damage);
     if (!state.gate) events.push({ type: 'breach' });
@@ -520,7 +523,8 @@ function march(state, enemy, dt, events, rally) {
 function shoot(state, source, range, damage, events) {
   let d = range,
     target = null;
-  for (const enemy of state.enemies) {
+  const threats = state.hallAlarm > 0 ? state.enemies.filter(e => e.hp > 0 && e.targetId === 'hall') : [];
+  for (const enemy of threats.length ? threats : state.enemies) {
     const next = distance(source, enemy);
     if (!enemy.approaching && enemy.hp > 0 && next < d) {
       d = next;
@@ -552,8 +556,8 @@ function resolve(state, events) {
     events.push({ type: 'kill', target });
   }
   if (state.hp <= 0) {
-    recover(state);
-    events.push({ type: 'recover' });
+    state.phase = 'lost';
+    events.push({ type: 'defeat' });
   }
 }
 
@@ -593,6 +597,8 @@ function tick(state, dt, events) {
 
 export function battle(state, units, dt) {
   const events = [];
+  if (state.phase === 'lost') return events;
+  state.hallAlarm = Math.max(0, (state.hallAlarm || 0) - dt);
   tick(state, dt, events);
   waves(state, dt, events);
   patrol(state, dt, events, obstaclesFor(state));

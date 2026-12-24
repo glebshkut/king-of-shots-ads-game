@@ -286,7 +286,7 @@ export function management(state, actions) {
       : room < cost
         ? 'Open treasury'
         : state.helmets
-          ? 'Trade helmets'
+          ? 'Sell carried helmets now'
           : storedHelmets(state)
             ? 'Load helmets'
             : state.drops.some((d) => !d.setAside)

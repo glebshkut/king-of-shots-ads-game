@@ -99,7 +99,7 @@ const panel = management(state, {
   setDown: dropCargo,
   save: persist,
   deliver: () => visit(place('treasury'), 'deliver'),
-  visitMarket: () => get('trade').click(),
+  visitMarket: () => { closeOverlays(); if (state.helmets) visit(place('market'), 'sell'); else sell(true); },
   paid: (text, transfer) => {
     audio.play(transfer ? 'sale' : 'build');
     view.burst(state.player.x, state.player.z, 1, 'coin', 8);
@@ -436,10 +436,12 @@ function openMenu() {
 function confirmRestart(confirm) {
   get('restart-prompt').hidden = !confirm;
   get('guide').hidden = get('menu-actions').hidden = get('result').hidden = confirm;
-  get('menu-heading').textContent = confirm ? 'Start a new game?' : 'Game paused';
+  get('resume').hidden = state.phase === 'lost';
+  get('menu-heading').textContent = confirm ? 'Start a new game?' : state.phase === 'lost' ? 'Game over · Town Hall destroyed' : 'Game paused';
   if (menu.open) get(confirm ? 'cancel-new' : 'resume').focus();
 }
 function resume() {
+  if (state.phase === 'lost') return;
   menu.close();
   lastContext = '';
   previous = 0;
@@ -471,8 +473,7 @@ get('resume').onclick = resume;
 get('trade').onclick = () => {
   closeOverlays();
   if (state.player.gold) visit(place('treasury'), 'deliver');
-  else if (state.helmets) visit(place('market'), 'sell');
-  else sell(true);
+  else visit(place('market'), 'manage');
 };
 get('cargo').onclick = () => {
   const opening = get('cargo-menu').hidden;
@@ -838,6 +839,11 @@ function handle(events) {
         3
       );
       audio.play('dawn');
+    } else if (type === 'defeat') {
+      persist();
+      openMenu();
+      get('menu-heading').textContent = 'Game over · Town Hall destroyed';
+      get('resume').hidden = true;
     } else if (type === 'recover') {
       underAttackUntil = 0;
       show('Keep restored · Raiders regrouping · Your village continues.', 4);
@@ -1343,15 +1349,8 @@ function context() {
       marketLeft(state) +
       ' trades left' +
       (resetIn(state) ? ' · ' + resetIn(state) + 's' : '');
-    if (waitingToSell) action.textContent = 'Waiting · Manage market';
-    else if (state.player.gold) action.textContent = 'Deliver ' + state.player.gold + ' gold';
-    else if (state.helmets && vaultRoom(state) >= buyerPrice(state)) {
-      intent = 'sell';
-      action.textContent = saleLimit(state)
-        ? 'Sell ' + Math.min(saleLimit(state), state.helmets) + ' helmets'
-        : 'Wait to sell';
-    } else action.textContent = 'Open market';
-    if (state.player.gold) intent = 'deliver';
+    action.textContent = 'Open market';
+    intent = 'manage';
   } else if (site.service === 'store') {
     const stock = state.stores[site.lane];
     info = stock + '/' + capacity(state, 'depot') + ' helmets stored';
@@ -1576,7 +1575,7 @@ function frame(timestamp) {
   if (previous && timestamp - previous < 1000 / 60 - 0.6) return;
   const dt = previous ? Math.min(0.25, (timestamp - previous) / 1000) : 0;
   previous = timestamp;
-  const paused = menu.open;
+  const paused = menu.open || state.phase === 'lost';
   pausedRevision = paused ? view.revision : -1;
   if (!paused) {
     time += dt;

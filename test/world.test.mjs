@@ -284,37 +284,16 @@ test('late raids add fliers, brutes and warlords, which drop more helmets', () =
   assert.ok(s.drops.some((d) => d.value === 7));
 });
 
-test('an unattended keep recovers without resetting the village or interrupting play', () => {
+test('Town Hall destruction ends play and freezes the simulation', () => {
   const s = funded();
-  build(s, { id: 'north' });
-  build(s, { id: 'west' });
-  const units = [];
-  recruit(units, s);
-  for (let run = 0; run < 3; run++) {
-    const day = s.day;
-    let recovered = false;
-    for (let i = 0; i < 8000 && !recovered; i++) {
-      const events = battle(s, units, 0.05);
-      if (events.some((e) => e.type === 'recover')) recovered = true;
-    }
-    assert.equal(recovered, true);
-    assert.equal(s.breaches, run + 1);
-    assert.notEqual(s.phase, 'lost');
-    assert.equal(s.hp, 100);
-    assert.equal(s.enemies.length, 0);
-    assert.equal(s.land.length, 1);
-    assert.ok(s.day >= day);
-    assert.equal(s.best, s.day);
-    const clock = s.clock;
-    battle(s, units, 0.05);
-    assert.notEqual(s.clock, clock);
-  }
-  const record = s.best;
+  s.hp = 0;
+  battle(s, [], 0.05);
+  assert.equal(s.phase, 'lost');
+  assert.equal(s.hp, 0);
+  const clock = s.clock;
+  battle(s, [], 1);
+  assert.equal(s.clock, clock);
   newGame(s);
   assert.equal(s.day, 1);
-  assert.equal(s.best, record);
-  assert.equal(s.coins, 15);
-  assert.equal(s.breaches, 0);
-  assert.equal(s.land.length, 0);
-  assert.equal(world(s).roads.size, 2);
+  assert.ok(s.hp > 0);
 });

@@ -127,7 +127,9 @@ export function patrol(state, dt, events, blocks) {
     u.hit = Math.max(0, u.hit - dt);
     let nearest = null;
     let reach = spec.range + 1.91;
-    for (const foe of state.enemies) {
+    const threats = state.hallAlarm > 0 ? state.enemies.filter(e => e.hp > 0 && e.targetId === 'hall') : [];
+    if (threats.length) reach = Infinity;
+    for (const foe of threats.length ? threats : state.enemies) {
       if (
         foe.hp <= 0 ||
         foe.approaching ||
@@ -136,7 +138,7 @@ export function patrol(state, dt, events, blocks) {
       )
         continue;
       // Foot soldiers intercept enemies on their road. Flyers can change lanes.
-      if (!altitude(u) && foe.lane !== u.lane) continue;
+      if (!threats.length && !altitude(u) && foe.lane !== u.lane) continue;
       const d = distance(u, foe);
       if (d < reach) {
         reach = d;
@@ -158,6 +160,15 @@ export function patrol(state, dt, events, blocks) {
     const post = u.forward ? road.far : road.near;
     const vertical = road.plot && road.edge.dj;
     const goal = { x: post.x + (vertical ? u.offset : 0), z: post.z + (vertical ? 0 : u.offset) };
+    if (threats.length && nearest) {
+      if (altitude(u)) approach(u, nearest, dt * spec.speed);
+      else {
+        const path = route(u, nearest, blocks);
+        if (path.length) approach(u, path[0], dt * spec.speed * 1.45);
+      }
+      u.moving = true;
+      continue;
+    }
     if (u.travelling && !altitude(u)) {
       u.path ??= route(u, road.near, blocks);
       if (!u.path.length) u.travelling = false;
