@@ -145,3 +145,12 @@ Recruit a **Field healer** for 30 coins at the barracks. It follows the friendly
 Each troop type has a fixed recruitment price at its current training level, including manual slots and replacements. A new village can own 12 of each type. At the barracks, **Train all troops** costs 200 coins for the first upgrade, drawn from the treasury first and then the pocket. Each training level adds two slots per type and raises health, damage and healing by 35% of the base value. Recruit prices rise by 40% of their base per level. Existing troops keep their health percentage. Town Hall upgrades unlock further training. The barracks speed upgrade separately reduces replacement times.
 
 Visit **Treasury → Rider saddlebags** for more helmet space. The first purchase costs 20 coins and raises a starting rider's capacity from 8 to 13. At **Workers**, train collectors and traders for larger helmet loads and couriers for larger coin deliveries.
+
+
+### Enemy frequency, fire and tower bombs
+
+Pause and use **Enemy frequency** to choose 10%–200% of the previous arrival rate. The new default is 65%, including older saves. Difficulty separately controls enemy strength. Your frequency choice persists across reloads and new games.
+
+Recruit **Longbow guards** for ranged ground defense or **Fire throwers** to damage clustered ground enemies. Fire throws burn nearby victims for three seconds. Upgraded towers gain health, range and a wider splash radius. Visit a built tower and buy **Arm bomb** for 25 coins. When that tower falls, its single-use bomb deals 32 plus 8 per tower level damage within five paces.
+
+Collectors without a nearby helmet pile wait behind their road's built tower, or at the friendly approach when no tower is built. Auto-hire keeps eligible vacancies pending when funds are low and retries throughout play.

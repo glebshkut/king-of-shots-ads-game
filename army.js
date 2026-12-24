@@ -1,3 +1,4 @@
+import { splash } from './combat.js';
 import { staffing, teamSlots, remaining, pay } from './staffing.js';
 import { difficulty } from './difficulty.js';
 import { world, onsite, door } from './map.js';
@@ -43,6 +44,8 @@ export const companies = [
   },
   { id: 'healer', name: 'Field healer', targets: 'Wounded allies', cost: 30, hp: 32,
     damage: 0, range: 5, speed: 2.65, delay: 1.25, icon: 'sun' },
+  {id:'marksman',name:'Longbow guard',targets:'Ground',cost:25,hp:28,damage:6,range:7,speed:2.6,delay:1.1,icon:'bow'},
+  {id:'fire',name:'Fire thrower',targets:'Ground',cost:40,hp:30,damage:5,range:6,speed:2.4,delay:1.8,icon:'sun',splash:1.7},
 ];
 const classes = Object.fromEntries(companies.map((c) => [c.id, c]));
 export const companySize = (state, id) => state.army.filter((w) => w.type === id).length;
@@ -208,7 +211,7 @@ export function patrol(state, dt, events, blocks) {
       if (
         foe.hp <= 0 ||
         foe.approaching ||
-        (u.type === 'guard' && altitude(foe)) ||
+        (['guard','marksman','fire'].includes(u.type) && altitude(foe)) ||
         (u.type === 'ranger' && !altitude(foe))
       )
         continue;
@@ -225,9 +228,10 @@ export function patrol(state, dt, events, blocks) {
       u.angle = Math.atan2(u.z - nearest.z, nearest.x - u.x);
       if (u.timer <= 0) {
         u.timer = spec.delay;
+        if (spec.splash) splash(state,nearest,3*strength(u.tier),spec.splash,true);
         nearest.hp -= spec.damage * strength(u.tier) * (1 + 0.18 * hallBonus(state.levels.hall)) * (u.efficiency ?? 1);
         nearest.hit = 0.14;
-        events.push({ type: u.type === 'ranger' ? 'shot' : 'strike', source: u, target: nearest });
+        events.push({ type: spec.range > 3 ? 'shot' : 'strike', source: u, target: nearest });
       }
       continue;
     }
@@ -253,7 +257,7 @@ export function patrol(state, dt, events, blocks) {
         continue;
       }
     }
-    if (nearest && u.type !== 'ranger' && (altitude(u) || !altitude(nearest))) {
+    if (nearest && (altitude(u) || !altitude(nearest))) {
       approach(u, nearest, spec.speed * dt);
     } else {
       if (distance(u, goal) < 0.17) u.forward = !u.forward;

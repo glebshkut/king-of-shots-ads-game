@@ -1,7 +1,8 @@
+import { splash } from './combat.js';
 import {staffing, teamSlots} from './staffing.js';
 import {hire, crewCount} from './economy.js';
 import {enlist, companies, companySize} from './army.js';
-import { difficulty } from './difficulty.js';
+import { difficulty, arrivalRatio } from './difficulty.js';
 import { world, invalidate, sites, limit, riverX, crossings, roadPoint, atSite, rebuildCost } from './map.js';
 import { distance, obstacles, unstick } from './navigation.js';
 import { bagSize, payIncome, tickMarket, capacity } from './economy.js';
@@ -52,6 +53,7 @@ export function fresh() {
     phase: 'day',
     hp: 100,
     difficulty: 'normal',
+    enemyRatio: 0.65,
     emergencyCooldown: 0,
     gate: 0,
     fired: 0,
@@ -285,6 +287,7 @@ export function rebuild(state, requested) {
 
 export function newGame(state) {
   const next = fresh();
+  next.enemyRatio = arrivalRatio(state);
   next.difficulty = state.difficulty || 'normal';
   next.best = Math.max(state.best || 1, state.day || 1);
   for (const key of Object.keys(state)) delete state[key];
@@ -305,7 +308,8 @@ export function recruit(units, state) {
       x: site.x,
       z: site.z,
       height: 2.38 + Math.min(level, 8) * 0.37,
-      range: 5.9 + Math.min(level, 12) * 0.23,
+      range: 5.9 + Math.min(level, 12) * 0.38,
+      splash: Math.min(3, 0.5 + (level-1)*0.4),
       damage: 1 + gain(level) + hallBonus(levels.hall) * 0.45,
       cooldown: Math.max(0.53, 1 - level * 0.064),
       timer: timers.get(id) ?? 0.25,
@@ -384,7 +388,7 @@ function waves(state, dt, events) {
     state.army.length * 0.5 + state.workers.length * 0.5 +
     Object.values(state.towerHealth).filter(hp => hp > 0).length;
   const pressure = Math.min(1.35, 0.3 + development * 0.12 + Math.min(0.2, (state.day - 1) * 0.03));
-  dt *= pressure;
+  dt *= pressure * arrivalRatio(state);
   state.next -= dt * difficulty(state).frequency;
   if (state.next <= 0) {
     spawn(state, state.bridge || 0);
@@ -481,6 +485,11 @@ function damageBuilding(state, target, damage, events) {
         : state.structureHP;
     integrity[id] = Math.max(0, integrity[id] - damage);
     if (!integrity[id]) {
+      if (target.tower && state.bombs?.[id]) {
+        delete state.bombs[id];
+        splash(state,target,32 + state.levels[id]*8,5);
+        events.push({type:'explosion',target});
+      }
       if (!target.workplace) state.levels[id] = 0;
       if (id === 'market') {
         state.market.lost += state.market.queue.length;
@@ -553,7 +562,8 @@ function shoot(state, source, range, damage, events) {
     }
   }
   if (!target) return false;
-  target.hp -= damage;
+  if (source.splash) splash(state,target,damage*0.6,source.splash);
+  target.hp -= source.splash ? damage*0.4 : damage;
   target.hit = 0.134;
   events.push({ type: 'shot', source, target });
   return true;
@@ -622,6 +632,14 @@ function startRespawn(player,events) {
   player.hp = 0;
   events.push({type:'riderDown'});
 }
+export function armBomb(state,site) {
+  if (!site?.tower || !atSite(state,site) || !state.towerHealth[site.id] ||
+      state.phase === 'lost' || state.player.hp <= 0 || state.coins < 25 || state.bombs?.[site.id]) return false;
+  state.bombs ??= {};
+  state.bombs[site.id] = true;
+  state.coins -= 25;
+  return true;
+}
 export function emergencyAttack(state) {
   if (state.player.hp <= 0) return [];
   if (state.phase === 'lost' || state.emergencyCooldown > 0) return [];
@@ -680,6 +698,10 @@ export function battle(state, units, dt) {
   const rally = new Map();
   for (const foe of state.enemies) if (foe.targetId && foe.hp > 0) rally.set(foe.targetId, 1);
   for (const enemy of state.enemies) {
+    if (enemy.burning > 0) {
+      enemy.burning = Math.max(0,enemy.burning-dt);
+      enemy.hp -= dt*2;
+    }
     if (enemy.hp > 0) march(state, enemy, dt, events, rally);
     if (!state.hp) break;
   }

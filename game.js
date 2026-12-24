@@ -1,5 +1,5 @@
 import { teamSlots, staffing, remaining } from './staffing.js';
-import { setDifficulty } from './difficulty.js';
+import { setDifficulty, arrivalRatio } from './difficulty.js';
 import * as view from './scene.js';
 import * as game from './campaign.js';
 import * as audio from './sound.js';
@@ -424,6 +424,8 @@ function difficultyHelp() {
 }
 function openMenu() {
   difficultyHelp();
+  get('enemy-ratio').value = Math.round(arrivalRatio(state)*100);
+  get('enemy-ratio-value').textContent = get('enemy-ratio').value + '%';
   get('difficulty').value = state.difficulty || 'normal';
   resetInput();
   persist();
@@ -458,6 +460,11 @@ function resume() {
   previous = 0;
   get('resume').blur();
 }
+get('enemy-ratio').oninput = event => {
+  state.enemyRatio = Number(event.target.value)/100;
+  get('enemy-ratio-value').textContent = event.target.value + '%';
+  persist();
+};
 get('difficulty').onchange = event => { setDifficulty(state, event.target.value); difficultyHelp(); persist(); };
 function emergency() {
   if (menu.open || state.phase === 'lost' || overlay() || state.emergencyCooldown > 0) return;
@@ -854,6 +861,9 @@ function handle(events) {
       audio.play('hit');
       floatText(target, '−' + value, 2.85);
       view.burst(target.x + 1, target.z + 0.87, 1, 'blood', 5);
+    } else if (type === 'explosion') {
+      view.pulse(target.x,target.z,5);
+      view.burst(target.x,target.z,1,'coin',25);
     } else if (type === 'heal') {
       view.burst(target.x,target.z,1,'coin',3);
     } else if (type === 'riderDown') {
@@ -1319,6 +1329,9 @@ function repairInfo(site) {
   const max = id === 'hall' ? game.maxHP(state.levels) : id === 'walls' ? game.gateHP(state.levels) : site.workplace ? workplaceHP(state,id) : game.towerHP(state.levels[id]);
   return hp < max ? {pool,key,max,cost:Math.ceil((max-hp)/4)} : null;
 }
+get('tower-bomb').onclick = () => {
+  if(game.armBomb(state,selected)) { persist(); show('Tower bomb armed.',2); }
+};
 get('quick-sale').onclick = () => sell(true);
 get('repair').onclick = () => {
   const r = repairInfo(selected);
@@ -1337,6 +1350,10 @@ function context() {
     level = state.levels[id] || 0;
   get('quick-sale').hidden = site?.id !== 'market' || !operational(state,'market') || !atSite(state,site);
   get('quick-sale').disabled = !state.helmets || pocketRoom(state)+vaultRoom(state)<buyerPrice(state);
+  const bomb = get('tower-bomb');
+  bomb.hidden = !site?.tower || !state.towerHealth[id] || !atSite(state,site);
+  bomb.disabled = state.coins < 25 || !!state.bombs?.[id];
+  bomb.textContent = state.bombs?.[id] ? 'Bomb armed' : 'Arm bomb · 25 coins';
   const repair = repairInfo(site);
   get('repair').hidden = !repair || !atSite(state,site);
   if (repair) {

@@ -20,3 +20,6 @@ See [README.md](README.md) for the player guide, progression, combat classes and
 ## Troop and cargo balance
 
 Use the fixed price for each troop type and doctrine tier for every recruit, extra slot and replacement. Preserve independent replacement timers. Barracks doctrine affects existing and future units, and costs 200 coins times the current tier. Barracks speed is a separate upgrade. Field healers follow their road's frontline, heal living allies and use the same retreat rules as other troops. Saddle capacity includes both Town Hall capacity and the paid Treasury saddle rank. Worker role training controls hauling capacity.
+
+
+Enemy frequency uses enemyRatio (default 0.65, range 0.1–2), which scales all wave countdowns independently of difficulty. Do not scale simulation time, player regeneration, salaries or replacement timers with this control. Longbow guards attack ground units from range. Fire throwers apply cluster damage and burning. Towers gain splash and range per level. An armed tower bomb is consumed on destruction and damage must flow through the normal enemy death resolution. Auto-hire remains pending until enough funds exist.

@@ -15,3 +15,5 @@ export function setDifficulty(state, name) {
   state.difficulty = name;
   return true;
 }
+
+export const arrivalRatio = state => Math.min(2, Math.max(0.1, Number(state.enemyRatio) || 0.65));

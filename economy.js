@@ -339,6 +339,17 @@ function plan(state, w, blocks) {
   }
   if (!w.load && !w.gold && !w.targetId && (!trader || !state.stores.main)) {
     w.task = room || trader ? 'On watch' : 'Store full';
+    if (w.role === 'collector') {
+      const road = world(state).roads.get(w.lane);
+      const tower = world(state).byId.get(road.tower);
+      if (tower && state.towerHealth[tower.id]>0) {
+        target = door(tower);
+        w.task = 'Watching near tower';
+      } else {
+        target = {...road.near};
+        w.task = 'Watching approach';
+      }
+    }
     const index = state.workers.indexOf(w);
     const angle = index * 2.4;
     target.x += 0.66 * Math.cos(angle);

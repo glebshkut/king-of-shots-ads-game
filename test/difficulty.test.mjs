@@ -20,6 +20,7 @@ test('difficulty adjusts existing enemies proportionately and survives a new gam
 test('hard difficulty spawns more and stronger enemies than easy', () => {
   const run = name => {
     const s = fresh();
+    s.enemyRatio=1;
     setDifficulty(s, name);
     for (let i = 0; i < 150; i++) battle(s, [], 0.05);
     return s;

@@ -117,6 +117,7 @@ test('an undefended starter tower takes real damage from siege groups and can be
   assert.ok(build(s, { id: 'north' }));
   Object.assign(s.player, { x: 0, z: 1 });
   game.recruit(units, s);
+  s.enemyRatio=1;
   const events = advance(s, 135, units);
   assert.ok(s.sent >= 40);
   assert.ok(events.some((e) => e.type === 'hit' && e.target.id === 'north'));

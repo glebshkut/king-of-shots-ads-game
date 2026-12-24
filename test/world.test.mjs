@@ -132,7 +132,7 @@ test('quiet districts raise income without extra raids. Risky districts open sta
   assert.ok(build(s, { id: 'west' }));
   assert.equal(income(s), 29);
   assert.equal(world(s).roads.size, 3);
-  for (let i = 0; i < 497; i++) battle(s, [], 0.05);
+  for (let i = 0; i < 800; i++) battle(s, [], 0.05);
   assert.ok(s.enemies.some((e) => e.lane === 'west'));
   assert.ok(hire(s, 'collector', false, 'west'));
   assert.ok(hire(s, 'trader', false, 'west'));
@@ -195,7 +195,7 @@ test('patrol and enemy classes respect air and ground targets', () => {
       s.enemies = [foe];
       unit.timer = 0;
       patrol(s, 0.01, [], obstaclesFor(s));
-      const canHit = kind.id === 'wing' || (kind.id === 'guard') === (type === 'raider');
+      const canHit = kind.id === 'wing' || (['guard','marksman','fire'].includes(kind.id)) === (type === 'raider');
       assert.equal(foe.hp < 50, canHit, kind.id + ' vs ' + type);
     }
     for (const type of ['ranger', 'raider', 'wing']) {

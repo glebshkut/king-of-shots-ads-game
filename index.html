@@ -308,7 +308,7 @@
       <div id="toast" role="status"></div>
       <div id="context" hidden>
         <strong id="site-title"></strong><span id="site-info"></span>
-        <div class="building-actions"><button id="quick-sale" class="primary" hidden>Sell helmets</button><button id="action"></button><button id="repair" class="secondary" hidden><span>Repair to full</span><span class="cost"><svg aria-hidden="true"><use href="#i-coin"></use></svg><span id="repair-cost"></span></span></button></div>
+        <div class="building-actions"><button id="quick-sale" class="primary" hidden>Sell helmets</button><button id="action"></button><button id="tower-bomb" class="secondary" hidden></button><button id="repair" class="secondary" hidden><span>Repair to full</span><span class="cost"><svg aria-hidden="true"><use href="#i-coin"></use></svg><span id="repair-cost"></span></span></button></div>
       </div>
       <div class="help"><kbd>WASD</kbd> Ride <kbd>E</kbd> Build</div>
       <button id="map" aria-expanded="false" aria-controls="atlas" title="Open village map · M">
@@ -441,7 +441,7 @@
         <div id="guide">
           <section class="settings-card" aria-label="Game settings"><label for="difficulty">Difficulty</label>
           <select id="difficulty" aria-describedby="difficulty-help"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select>
-          <p id="difficulty-help">Balanced raids and siege parties. Changes apply immediately.</p></section>
+          <label for="enemy-ratio">Enemy frequency <output id="enemy-ratio-value">65%</output></label><input type="range" id="enemy-ratio" min="10" max="200" step="5" value="65"><p>100% uses the previous arrival rate. Lower values bring fewer enemies. Applies to every road and siege party.</p><p id="difficulty-help">Balanced raids and siege parties. Changes apply immediately.</p></section>
           <details class="play-guide"><summary>How to play &amp; controls</summary>
           <p>
             Each minute brings stronger enemies. Raids speed up at night. Dawn pays the treasury and heals

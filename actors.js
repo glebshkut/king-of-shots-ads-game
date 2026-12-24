@@ -147,7 +147,7 @@ function unitMesh(type) {
   if (unitModels.has(type)) return unitModels.get(type);
   const allied = type.startsWith('ally-');
   const role = type.replace('ally-', '');
-  const archer = role === 'archer' || role === 'ranger',
+  const archer = ['archer','ranger','marksman','fire'].includes(role),
     knight = role === 'brute' || role === 'warlord' || role === 'breaker';
   const blue = allied || role === 'archer';
   const helper = ['collector','trader','courier'].includes(type);
