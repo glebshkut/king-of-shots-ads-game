@@ -1524,7 +1524,10 @@ function updateGuide() {
   hint.hidden = !next || overlay() || menu.open;
   if (next && hint.dataset.site !== next[0]) {
     hint.dataset.site = next[0];
-    hint.textContent = next[1] + ' →';
+    hint.querySelector('.lesson-long').textContent = next[1];
+    hint.querySelector('.lesson-short').textContent = { collect: 'Find helmet', market: 'Sell helmets', crew: 'Hire workers', army: 'Recruit guard' }[next[0]];
+    hint.setAttribute('aria-label', next[1]);
+    hint.title = next[1];
   }
 }
 get('lesson').onclick = () => {

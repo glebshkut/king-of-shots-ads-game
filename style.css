@@ -2580,7 +2580,45 @@ option {
 @media (max-height: 500px) and (min-width: 655px) {
   #emergency { bottom: calc(var(--bottom) + 66px); }
 }
-#lesson { position:fixed; left:var(--left); bottom:calc(var(--bottom) + 80px); max-width:min(48vw,265px); padding:9px 12px; border:1px solid #b59963; border-radius:12px; background:#152a39; color:#ffe2a4; font-weight:650; z-index:10; }
+#lesson {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bottom) + 23vh);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px 18px;
+  border: 1px solid #e0b66c;
+  border-radius: 24px;
+  background: #142b3b;
+  box-shadow: 0 3px 12px #15212c66;
+  color: #ffe5ab;
+  font: 650 15px/1.2 system-ui;
+  z-index: 10;
+}
+#lesson[hidden] { display: none; }
+#lesson svg { width: 20px; height: 20px; flex: none; }
+#lesson:focus-visible { outline: 3px solid #fff1bb; outline-offset: 3px; }
+.lesson-short { display: none; }
+@media (max-width: 760px), (pointer: coarse) {
+  #lesson {
+    left: var(--left);
+    bottom: calc(var(--bottom) + 78px);
+    transform: none;
+    max-width: calc(100vw - 155px);
+    min-height: 44px;
+    gap: 6px;
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+  #lesson svg { width: 16px; height: 16px; }
+  .lesson-long { display: none; }
+  .lesson-short { display: inline; }
+}
+
 #repair { background:#234d46; color:#ffedc9; padding:8px; border-radius:8px; }
 
 #emergency {
