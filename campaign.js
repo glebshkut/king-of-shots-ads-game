@@ -24,6 +24,7 @@ const keep = sites.find((s) => s.id === 'hall'),
 export function fresh() {
   const state = {
     version: 5,
+    smallVillage: true,
     seed: Math.floor(Math.random() * 0x100000000),
     structureHP: { mill: 0, range: 0 },
     facilities: { ...buildingHP },
@@ -55,7 +56,7 @@ export function fresh() {
     enemies: [],
     drops: [
       { id: 1, x: 2.08, z: 0.87, value: 1, lane: 0 },
-      { id: 2, x: 3.79, z: 1.63, value: 1, lane: 1 },
+      { id: 2, x: 3.79, z: 1.63, value: 1, lane: 0 },
     ],
     sent: 0,
     bridge: 0,
@@ -154,6 +155,7 @@ export function load() {
     // Old saves used a single wallet and a single helmet pile. Grow the
     // starting stores as needed rather than discarding surplus supplies.
     const state = fresh();
+    state.smallVillage = false;
     if (data.version === 2) {
       for (const field of [
         'day',
@@ -324,7 +326,7 @@ export function recruit(units, state) {
 
 function spawn(state, lane, breaker = false) {
   const i = state.sent++;
-  const fronts = openRoads(state) - 2;
+  const fronts = Math.max(0, openRoads(state) - 2);
   const day = siegeDay(state);
   const siege = day + Math.floor(Math.sqrt(fronts));
   const boss = !breaker && siege >= 3 && (i + 1) % Math.max(12, 30 - siege) === 0;
@@ -380,7 +382,7 @@ function waves(state, dt, events) {
   state.next -= dt * difficulty(state).frequency;
   if (state.next <= 0) {
     spawn(state, state.bridge || 0);
-    state.bridge = state.bridge ? 0 : 1;
+    state.bridge = !state.bridge && world(state).roads.has(1) ? 1 : 0;
     state.next = Math.max(0.43, 1.45 - (day - 1) * 0.135) * (dark ? 0.71 : 1);
   }
   // Paired siege parties arrive independently of the regular bridge traffic.
@@ -391,10 +393,10 @@ function waves(state, dt, events) {
     events.push({ type: 'siege', lane });
     spawn(state, lane, true);
     spawn(state, lane);
-    state.siegeLane = 1 - lane;
+    state.siegeLane = !lane && world(state).roads.has(1) ? 1 : 0;
     state.siegeIn = Math.max(9, 19 - day * 0.75) * (dark ? 0.76 : 1);
   }
-  const extra = openRoads(state) - 2;
+  const extra = Math.max(0, openRoads(state) - 2);
   for (const id of Object.keys(state.roadTimers)) {
     state.roadTimers[id] -= dt * difficulty(state).frequency;
     if (state.roadTimers[id] <= 0) {

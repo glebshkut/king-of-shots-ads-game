@@ -1510,6 +1510,8 @@ function healthBars() {
 const lessons = [
   ['collect','Ride to your first fallen helmet', () => state.helmets > 0 || state.personalSale],
   ['market','Sell helmets for pocket coins', () => state.personalSale],
+  ['tower','Build your first North bridge tower', () => state.levels.north > 0],
+  ['grow','Open the map to clear your first forest plot', () => state.land.length > 0],
   ['crew','Hire a collector and trader to earn gold', () => ['collector','trader'].every(role => state.workers.some(w => w.role === role))],
   ['army','Recruit a guard to defend a bridge', () => state.army.length > 0],
 ];
@@ -1526,7 +1528,7 @@ function updateGuide() {
   if (next && hint.dataset.site !== next[0]) {
     hint.dataset.site = next[0];
     hint.querySelector('.lesson-long').textContent = next[1];
-    hint.querySelector('.lesson-short').textContent = { collect: 'Find helmet', market: 'Sell helmets', crew: 'Hire workers', army: 'Recruit guard' }[next[0]];
+    hint.querySelector('.lesson-short').textContent = { collect: 'Find helmet', market: 'Sell helmets', tower: 'Build tower', grow: 'Expand village', crew: 'Hire workers', army: 'Recruit guard' }[next[0]];
     hint.setAttribute('aria-label', next[1]);
     hint.title = next[1];
   }
@@ -1534,6 +1536,8 @@ function updateGuide() {
 get('lesson').onclick = () => {
   const id = get('lesson').dataset.site;
   if (id === 'collect') sell(true);
+  else if (id === 'grow') map.open('grow');
+  else if (id === 'tower') visit(place('north'));
   else visit(place(id), 'manage');
 };
 function hud() {

@@ -2659,3 +2659,18 @@ option {
 #emergency:focus-visible { outline: 2px solid #fff1b9; outline-offset: 3px; }
 #attack-countdown { font-variant-numeric: tabular-nums; }
 @media (pointer: coarse) { #emergency kbd { display: none; } }
+
+#management:is([data-panel="crew"], [data-panel="army"]) {
+  height: 520px;
+}
+#management:is([data-panel="crew"], [data-panel="army"]) .sheet-body {
+  flex: 1;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+}
+#management[data-panel="crew"] .hire {
+  display: grid;
+  grid-template-columns: 110px;
+  grid-template-rows: 44px 44px;
+  align-content: start;
+}

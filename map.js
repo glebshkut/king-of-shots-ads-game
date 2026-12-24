@@ -339,18 +339,24 @@ export function world(state) {
   // Earlier local saves could buy the two fields now used by the lodge
   // and barracks. Leave their routes, homes and upgrades in place.
   const north = new Set(state.land.filter((p) => p.j === -2 && core(p.i, p.j)).map((p) => p.i));
-  const buildings = [...sites, ...bridgeStores].map((site) => {
+  const starter = state.smallVillage && state.land.length === 0;
+  const southOpen = !state.smallVillage || state.land.some(plot => plot.raid);
+  const buildings = [...sites, ...bridgeStores].filter(site => {
+    if (!southOpen && ['south', 'store-1'].includes(site.id)) return false;
+    if (starter && ['range', 'mill', 'walls'].includes(site.id)) return false;
+    return true;
+  }).map((site) => {
     const column = site.id === 'crew' ? -1 : site.id === 'army' ? 0 : null;
     if (!north.has(column)) return site;
     const x = cellX(column) + cellWidth / 2;
     return { ...site, x, z: -15, door: [x, -13.27] };
   });
-  const houses = homesteads.slice(0, Math.min(homesteads.length, state.levels.hall + 1));
+  const houses = homesteads.slice(0, starter ? 1 : Math.min(homesteads.length, state.levels.hall + 1));
   const vacant = moves.map((m, n) => ['pad' + n, ...m]);
   if (!north.has(-1)) vacant.push(['court-a', -5.18, -13.74, 1.7, 0.18]);
   if (!north.has(0)) vacant.push(['court-b', -2, -17.82, 0.3, 1.8], ['court-c', 5.95, -17.46, -1.47, 1]);
   let rent = 0;
-  lanes.forEach((lane, index) =>
+  lanes.slice(0, southOpen ? 2 : 1).forEach((lane, index) =>
     roads.set(index, {
       id: index,
       name: bridgePosts[index],

@@ -20,6 +20,7 @@ import { arrive, build, hire } from './visits.mjs';
 
 function sandbox() {
   const s = game.fresh();
+  s.smallVillage = false; // Established village with both bridge routes.
   s.coins = 1e6;
   s.seed = 100;
   s.next = s.siegeIn = 1e6;

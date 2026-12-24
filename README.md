@@ -4,7 +4,7 @@
 
 I saw a KingShot ad where a king rode out to defend a village. What caught my eye was the trip back. The king came home with a stack of helmets, traded them for gold and spent it on another tower just in time for the next attack. I downloaded the game because I wanted to play that part. The game I tried was different, so I made Alderwatch.
 
-Ride between two river crossings. Pick up the helmets that raiders drop, build up an economy and decide where to send your defenders. The roads get busier as you expand. How far can you push the forest back while keeping the bridges defended?
+Begin with one cottage, one North bridge approach and a single tower site. Clear forest to unlock more homes, tower sites, the mill, archery camp and gatehouse. The first risky expansion opens the South bridge and its frontier road. Pick up the helmets that raiders drop, build up an economy and decide where to send your defenders. The roads get busier as you expand. How far can you push the forest back while keeping the bridges defended?
 
 [![Alderwatch gameplay with helmet buyers, a windmill, two guard towers and an attack at the bridges](preview.jpg)](https://glebshkut.github.io/king-of-shots-ads-game/)
 
@@ -13,7 +13,7 @@ Ride between two river crossings. Pick up the helmets that raiders drop, build u
 1. Ride toward the two glowing helmets on the road to the bridges. Your rider picks them up and stacks them on the saddle.
 2. Open the striped market and choose **Sell carried helmets now**. Your order gets priority over traders on the way there. Each waiting buyer buys one helmet. Each sale pays into your pocket immediately. Unsold helmets stay on the saddle if your pocket fills.
 3. Spend your pocket coins at a building. Building, hiring and upgrades use only the coins in your pocket. Workers carry their sale proceeds to the treasury. Withdraw those coins to spend them.
-4. Buy a tower at either bridge for 10 gold. Your rider and towers fire automatically. Stay near the first tower when the siege warning appears.
+4. Buy a tower at the North bridge for 10 gold. Your rider and towers fire automatically. Stay near the first tower when the siege warning appears.
 
 ## Controls
 

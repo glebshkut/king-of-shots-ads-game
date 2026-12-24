@@ -21,6 +21,7 @@ import { companies, patrol, engage, troopLimit } from '../army.js';
 
 function funded() {
   const s = fresh();
+  s.smallVillage = false; // Established village with both bridge routes.
   s.seed = 100;
   s.coins = 1e7;
   return s;
@@ -296,4 +297,19 @@ test('Town Hall destruction ends play and freezes the simulation', () => {
   newGame(s);
   assert.equal(s.day, 1);
   assert.ok(s.hp > 0);
+});
+
+test('new villages start with one defense site and unlock facilities as land is cleared', () => {
+  const s = fresh();
+  assert.equal(world(s).roads.size, 1);
+  assert.equal(world(s).towers.length, 1);
+  assert.equal(world(s).houses.length, 1);
+  assert.ok(!world(s).byId.has('range'));
+  s.coins = 1000;
+  assert.ok(build(s, {id:'land.-2.-1'}));
+  assert.equal(world(s).roads.size, 1);
+  assert.ok(world(s).byId.has('range'));
+  assert.ok(world(s).towers.length > 1);
+  assert.ok(build(s, {id:'west'}));
+  assert.ok(world(s).roads.size > 1);
 });

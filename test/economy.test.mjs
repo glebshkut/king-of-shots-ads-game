@@ -40,6 +40,7 @@ import {
 
 function village() {
   const s = fresh();
+  s.smallVillage = false; // Established village with both bridge routes.
   s.seed = 100;
   openMarket(s, obstaclesFor(s));
   return s;
