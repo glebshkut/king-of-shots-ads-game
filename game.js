@@ -1,3 +1,4 @@
+import { setDifficulty } from './difficulty.js';
 import * as view from './scene.js';
 import * as game from './campaign.js';
 import * as audio from './sound.js';
@@ -415,6 +416,7 @@ function resetInput() {
 }
 
 function openMenu() {
+  get('difficulty').value = state.difficulty || 'normal';
   resetInput();
   persist();
   lastContext = '';
@@ -448,6 +450,14 @@ function resume() {
   previous = 0;
   get('resume').blur();
 }
+get('difficulty').onchange = event => { setDifficulty(state, event.target.value); persist(); };
+function emergency() {
+  if (menu.open || state.phase === 'lost' || overlay() || state.emergencyCooldown > 0) return;
+  handle(game.emergencyAttack(state));
+  view.burst(state.player.x, state.player.z, 1, 'coin', 20);
+  persist();
+}
+get('emergency').onclick = emergency;
 get('new-game').onclick = () => confirmRestart(true);
 get('cancel-new').onclick = () => confirmRestart(false);
 get('confirm-new').onclick = () => {
@@ -510,6 +520,7 @@ window.addEventListener('keydown', (event) => {
   audio.unlock();
   const key = event.key.toLowerCase();
   if (event.target.tagName === 'SELECT' && key !== 'escape') return;
+  if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) emergency(); return; }
   if (key === 'm' && !event.repeat) {
     get('map').click();
     return;
@@ -1576,6 +1587,9 @@ function frame(timestamp) {
   if (previous && timestamp - previous < 1000 / 60 - 0.6) return;
   const dt = previous ? Math.min(0.25, (timestamp - previous) / 1000) : 0;
   previous = timestamp;
+  const remaining = Math.ceil(state.emergencyCooldown || 0);
+  get('emergency').textContent = remaining ? 'Attack · ' + remaining + 's' : 'Attack · Space';
+  get('emergency').disabled = remaining > 0 || state.phase === 'lost';
   const paused = menu.open || state.phase === 'lost';
   pausedRevision = paused ? view.revision : -1;
   if (!paused) {

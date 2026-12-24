@@ -125,3 +125,9 @@ All models and sound effects are generated in code. The rendering library is dis
 ### Main helmet warehouse
 
 Collectors deliver their haul to the larger warehouse beside the market. Traders load helmets there, sell them to waiting buyers and carry the gold to the treasury. Forward stores remain available as buffers, and traders bring those supplies through the main warehouse before selling. You can deposit or load helmets at the warehouse yourself. It starts with room for 60 helmets. Upgrade **Main helmet warehouse** in the nearby market menu using pocket coins. Prices rise with each upgrade and the Town Hall limits its level. A full warehouse makes collectors wait with their remaining cargo.
+
+### Difficulty and emergency attacks
+
+Open **Pause** and choose **Easy**, **Normal**, or **Hard**. Difficulty changes enemy health, damage, movement speed, raid frequency and siege frequency immediately, including current enemies. Your selection is saved and carries into a new game. Normal preserves the original balance.
+
+Press **Space** or tap **Attack** to strike nearby ground and flying enemies within six paces. The attack has a 12-second cooldown, which stops while paused. Town Hall upgrades increase its damage.

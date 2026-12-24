@@ -1,3 +1,4 @@
+import { difficulty } from './difficulty.js';
 import { world, onsite, door } from './map.js';
 import { priceStep, relativeStrength, hallBonus, recordHire, nextHire, siegeDay } from './progression.js';
 import { distance, route } from './navigation.js';
@@ -205,7 +206,7 @@ export function engage(state, enemy, dt, events) {
   enemy.attack -= dt;
   if (enemy.attack <= 0) {
     const damage = (enemy.brute ? 9 : ranged ? 6 : 3) + Math.floor(siegeDay(state) * 0.65);
-    victim.hp = Math.max(0, victim.hp - damage);
+    victim.hp = Math.max(0, victim.hp - Math.max(1, Math.round(damage * difficulty(state).damage)));
     victim.hit = 0.171;
     enemy.attack = 1.14;
     events.push({ type: ranged ? 'shot' : 'strike', source: enemy, target: victim });

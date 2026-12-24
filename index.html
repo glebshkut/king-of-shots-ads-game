@@ -422,15 +422,19 @@
         <button class="secondary" id="stow">Store helmets</button>
         <button class="secondary" id="drop">Set down here</button>
       </div>
+      <button id="emergency" aria-label="Emergency attack · Space">Attack</button>
       <div id="stick" hidden><i></i></div>
       <dialog id="menu">
         <div id="menu-title"></div>
         <h1 id="menu-heading">Game paused</h1>
         <p id="result" hidden></p>
         <div id="guide">
+          <label for="difficulty">Difficulty</label>
+          <select id="difficulty"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select>
+          <p>Easy brings slower, weaker raids and fewer siege parties. Hard brings faster, stronger, more frequent attacks. Changes apply immediately, including to current enemies.</p>
           <p>
             Each minute brings stronger enemies. Raids speed up at night. Dawn pays the treasury and heals
-            surviving defenders. If the keep falls, the raiders regroup and your village continues. Rebuild
+            surviving defenders. If the Town Hall falls, the game is over. Rebuild
             ruins on site and recruit replacements for fallen troops.
           </p>
           <p>
@@ -453,7 +457,7 @@
             buyers in a row to start a fair.
           </p>
           <p>
-            <b>Workers</b> collect helmets into roadside stores. Tap a store to load or unload. Traders haul
+            <b>Workers</b> collect helmets into the main warehouse beside the market. Tap a store to load or unload. Traders haul
             helmets to market and gold to the treasury. Use Workers, Market and Barracks to ride to each
             building. Hire and reassign your crew there.
           </p>
@@ -463,7 +467,7 @@
             Upgrade it to unlock higher levels. Protect towers from the hammer-bearing siege raiders. Defenses
             that survive until dawn recover health.
           </p>
-          <p>On a keyboard use WASD or arrows to ride, E to interact, and M for the map.</p>
+          <p>On a keyboard use WASD or arrows to ride, E to interact, M for the map, and Space for an emergency attack within six paces (12 second cooldown).</p>
           <details>
             <summary>About Alderwatch</summary>
             <p>

@@ -2531,3 +2531,7 @@ option {
     min-height: 38px;
   }
 }
+
+#emergency { position: fixed; right: 12px; bottom: 86px; z-index: 12; min-height: 44px; padding: 10px 14px; border-radius: 16px; color: #fff3cf; background: #923e32; border: 2px solid #e9ac59; font-weight: bold; }
+#emergency:disabled { opacity: .6; }
+#difficulty { padding: 10px; border-radius: 8px; margin-left: 12px; }

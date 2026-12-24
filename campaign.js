@@ -1,3 +1,4 @@
+import { difficulty } from './difficulty.js';
 import { world, invalidate, sites, limit, riverX, crossings, roadPoint, atSite, rebuildCost } from './map.js';
 import { distance, obstacles, unstick } from './navigation.js';
 import { bagSize, payIncome, tickMarket, capacity } from './economy.js';
@@ -46,6 +47,8 @@ export function fresh() {
     clock: 0,
     phase: 'day',
     hp: 100,
+    difficulty: 'normal',
+    emergencyCooldown: 0,
     gate: 0,
     fired: 0,
     player: { x: 0, z: 1, angle: -0.491, pace: 0, y: 0, gold: 0 },
@@ -104,6 +107,8 @@ function prepareVillage(state) {
     delete state.cooldown;
   }
   state.version = 5;
+  state.difficulty ??= 'normal';
+  state.emergencyCooldown ??= 0;
   state.ranks.warehouse ??= 1;
   state.stores.main ??= 0;
   state.siegeIn ??= 23;
@@ -272,6 +277,7 @@ export function rebuild(state, requested) {
 
 export function newGame(state) {
   const next = fresh();
+  next.difficulty = state.difficulty || 'normal';
   next.best = Math.max(state.best || 1, state.day || 1);
   for (const key of Object.keys(state)) delete state[key];
   Object.assign(state, next);
@@ -339,7 +345,7 @@ function spawn(state, lane, breaker = false) {
   const base = 3 + (day - 1) * 1.38 + Math.max(0, day - 6) * 0.72 + Math.sqrt(fronts) * 0.75;
   const hp = Math.ceil(
     (base * (breaker ? 4.6 : boss ? 4.2 : brute ? 2.1 : flying ? 0.86 : 1) + (breaker ? 3 : 0)) *
-      (elite ? 1.15 : 1)
+      (elite ? 1.15 : 1) * difficulty(state).health
   );
   const offset = ((i % 3) - 1) * 0.56;
   const road = world(state).roads.get(lane);
@@ -359,14 +365,14 @@ function spawn(state, lane, breaker = false) {
     hit: 0,
     angle: Math.PI,
     speed:
-      Math.min(3.16, 1.57 + day * 0.106) * (breaker ? 0.91 : boss ? 0.66 : brute ? 0.78 : flying ? 1.24 : 1),
+      difficulty(state).speed * Math.min(3.16, 1.57 + day * 0.106) * (breaker ? 0.91 : boss ? 0.66 : brute ? 0.78 : flying ? 1.24 : 1),
   });
 }
 
 function waves(state, dt, events) {
   const dark = state.phase === 'night';
   const day = siegeDay(state);
-  state.next -= dt;
+  state.next -= dt * difficulty(state).frequency;
   if (state.next <= 0) {
     spawn(state, state.bridge || 0);
     state.bridge = state.bridge ? 0 : 1;
@@ -374,7 +380,7 @@ function waves(state, dt, events) {
   }
   // Paired siege parties arrive independently of the regular bridge traffic.
   // Alternate the target so both approaches can come under pressure.
-  state.siegeIn = (state.siegeIn ?? 23) - dt;
+  state.siegeIn = (state.siegeIn ?? 23) - dt * difficulty(state).siege;
   if (state.siegeIn <= 0) {
     const lane = state.siegeLane ?? 0;
     events.push({ type: 'siege', lane });
@@ -385,7 +391,7 @@ function waves(state, dt, events) {
   }
   const extra = openRoads(state) - 2;
   for (const id of Object.keys(state.roadTimers)) {
-    state.roadTimers[id] -= dt;
+    state.roadTimers[id] -= dt * difficulty(state).frequency;
     if (state.roadTimers[id] <= 0) {
       spawn(state, id);
       state.roadTimers[id] = Math.max(2.65, 4.95 - day * 0.23) * (dark ? 0.72 : 1) * (1 + extra * 0.05);
@@ -498,7 +504,7 @@ function march(state, enemy, dt, events, rally) {
             : enemy.brute
               ? 9
               : 3) + Math.floor(siegeDay(state) * 0.86);
-      damageBuilding(state, target, damage, events);
+      damageBuilding(state, target, Math.max(1, Math.round(damage * difficulty(state).damage)), events);
       enemy.attack = 1.14;
     }
     return;
@@ -597,9 +603,24 @@ function tick(state, dt, events) {
   }
 }
 
+export function emergencyAttack(state) {
+  if (state.phase === 'lost' || state.emergencyCooldown > 0) return [];
+  state.emergencyCooldown = 12;
+  const events = [];
+  for (const target of state.enemies) {
+    if (target.hp <= 0 || distance(state.player, target) > 6) continue;
+    target.hp -= 10 + 2 * hallBonus(state.levels.hall);
+    target.hit = 0.3;
+    events.push({ type: 'shot', source: state.player, target });
+  }
+  resolve(state, events);
+  return events;
+}
+
 export function battle(state, units, dt) {
   const events = [];
   if (state.phase === 'lost') return events;
+  state.emergencyCooldown = Math.max(0, (state.emergencyCooldown || 0) - dt);
   state.hallAlarm = Math.max(0, (state.hallAlarm || 0) - dt);
   tick(state, dt, events);
   waves(state, dt, events);
