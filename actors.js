@@ -80,9 +80,14 @@ export function rider(scene) {
   leather.box(p.gold, 0, 0.09, 0.394, 0.158, 0.145, 0.046);
   leather.mesh(pack);
   const cargo = group(pack, 0, 0.322, 0);
+  const purse = group(mount, -0.9, 1.94, -0.474);
+  const pouch = new Model();
+  pouch.round(0x633522, -0.9, 1.67, -0.46, 0.346, 0.514, 1, 8);
+  pouch.round(p.gold, -0.9, 1.89, -0.46, 0.377, 0.094, 1, 8);
+  pouch.mesh(mount);
   return {
     root,
-    animate(time, pace, total) {
+    animate(time, pace, total, gold) {
       const stride = time * 16;
       mount.position.y = 0.032 * Math.sin(time * 3) + Math.abs(Math.sin(stride)) * 0.123 * pace;
       legs.forEach((leg, i) => {
@@ -91,9 +96,30 @@ export function rider(scene) {
       fabric.rotation.z = Math.sin(time * 5) * 0.049 - pace * 0.258;
       indicator.position.y = 3.211 + 0.092 * Math.sin(time * 3);
       cargo.rotation.z = Math.sin(stride) * pace * 0.055 + 0.024 * Math.sin(time * 2.6);
-      stack(cargo, total, time, 8);
+      stack(cargo, Math.min(total, 16), time, 8);
+      coins(purse, gold, time);
     },
   };
+}
+
+const disk = new Model();
+disk.round(0xb76a1b, 0, 0.055, 0, 0.323, 0.119, 1, 10);
+disk.round(0xffd632, 0, 0.108, 0, 0.341, 0.095, 1, 10);
+disk.box(0xffef82, 0, 0.16, 0, 0.274, 0.018, 0.274, Math.PI / 4);
+const coinMesh = disk.mesh(new T.Group());
+export function coins(parent, amount, time) {
+  const total = Math.min(9, Math.ceil(amount / 5));
+  while (parent.children.length > total) parent.children.at(-1).removeFromParent();
+  while (parent.children.length < total) {
+    const item = coinMesh.clone();
+    item.userData.start = time;
+    parent.add(item);
+  }
+  parent.children.forEach((item, i) => {
+    const f = Math.min(1, (time - item.userData.start) * 4.8);
+    item.position.set(Math.sin(i * 2.5) * 0.033, 0.154 * i + 0.59 * (1 - f) ** 2, 0.052 * Math.cos(i * 13));
+    item.rotation.y = i * 0.39;
+  });
 }
 
 const stackedHelmet = new Model();
@@ -122,18 +148,34 @@ function unitMesh(type) {
   const allied = type.startsWith('ally-');
   const role = type.replace('ally-', '');
   const archer = role === 'archer' || role === 'ranger',
-    knight = role === 'brute';
+    knight = role === 'brute' || role === 'warlord' || role === 'breaker';
   const blue = allied || role === 'archer';
   const helper = type === 'collector' || type === 'trader';
-  const villager = type === 'villager' || helper;
-  const uniform = type === 'collector' ? 0x1aa68d : type === 'trader' ? 0x874fc0 : 0xbc6733;
+  const buyer = type.startsWith('buyer-');
+  const villager = type === 'villager' || helper || buyer;
+  const uniform = buyer
+    ? [0x249c90, 0xe58135, 0x8654ad, 0x4178ae, 0xd96b74, 0x83a83a][Number(type.slice(-1))]
+    : type === 'collector'
+      ? 0x1aa68d
+      : type === 'trader'
+        ? 0x874fc0
+        : 0xbc6733;
   const m = new Model();
   const color = blue ? 0x168eb8 : villager ? uniform : 0xe7314a;
-  const metal = blue ? 0xc6d6d4 : 0x695f87;
+  const metal = role === 'warlord' ? 0x452542 : role === 'breaker' ? 0x4a3946 : blue ? 0xc6d6d4 : 0x695f87;
   m.round(color, 0, 0.616, 0, 0.307, 0.61, 0.773, 7);
   m.round(p.oak, 0, 0.521, 0, 0.293, 0.074, 1, 7);
   m.lump(villager ? 0xfcc398 : metal, 0, 1.054, 0, 0.319, 0.317, 0.319);
-  if (villager) {
+  if (buyer) {
+    m.round(uniform, 0, 1.264, 0, 0.36, 0.204, 0.81, 8);
+    m.round(p.cream, 0, 1.22, 0, 0.37, 0.072, 0.96, 8);
+    m.lump(p.cream, -0.21, 1.382, 0, 0.108, 0.101, 0.102);
+    m.box(p.cream, 0.19, 0.796, 0, 0.17, 0.321, 0.28);
+    for (const side of [-1, 1]) {
+      m.box(p.oak, 0.296, 1.087, side * 0.111, 0.04, 0.066, 0.064);
+      m.lump(0xf0b37b, 0.265, 0.708, side * 0.195, 0.131, 0.122, 0.128);
+    }
+  } else if (villager) {
     m.round(helper ? uniform : 0xe99c33, 0, 1.263, 0, 0.479, 0.12, 0.62, 8);
     m.round(helper ? uniform : 0xe6a937, 0, 1.363, 0, 0.276, 0.174, 0.46);
     if (helper) {
@@ -161,6 +203,20 @@ function unitMesh(type) {
   }
   for (const side of [-1, 1])
     m.box(p.oak, side * 0.112, 0.213, side * 0.149, 0.186, 0.411, 0.174, 0, -side * 0.19);
+  if (type === 'warlord') {
+    for (let n = -2; n <= 2; n++)
+      m.round(p.gold, n * 0.112, 1.41, 0.182, 0.094, n % 2 ? 0.25 : 0.45, 0.09, 4);
+    m.box(0xa51635, -0.33, 0.711, 0, 0.117, 0.915, 0.701, 0, -0.23);
+    m.round(0xe4aa32, 0.458, 1.535, -0.408, 0.211, 0.32, 0.7, 6);
+  }
+  if (type === 'breaker') {
+    m.box(p.iron, 0.51, 0.98, -0.37, 0.15, 1.11, 0.138, 0, -0.46);
+    m.box(0x322639, 0.732, 1.455, -0.37, 0.62, 0.363, 0.39, 0, -0.46);
+    m.box(0xffac42, 0.732, 1.455, -0.37, 0.118, 0.374, 0.412, 0, -0.46);
+    m.box(0xb42d31, 0.36, 0.749, 0.357, 0.154, 0.785, 0.671);
+    for (const side of [-1, 1])
+      m.box(0xffac42, 0.453, 0.748, 0.357, 0.055, 0.103, 0.696, side * 0.16, 0, side * 0.69);
+  }
   const template = m.mesh(new T.Group());
   if (!blue && !villager) {
     const crest = new Model();
@@ -168,15 +224,6 @@ function unitMesh(type) {
     crest.box(0xff674e, 0.314, 1.047, 0, 0.045, 0.048, 0.271);
     crest.mesh(template, { lit: false });
   }
-  unitModels.set(type, template);
-  return template;
-}
-
-export function unit(parent, type) {
-  const root = group(parent);
-  spot(root, 0, 0, 1.5, 0.914);
-  const body = unitMesh(type).clone();
-  root.add(body);
   if (type.endsWith('wing')) {
     for (const s of [-1, 1]) {
       const feathers = new Model();
@@ -194,18 +241,54 @@ export function unit(parent, type) {
           0.19 * s
         );
       }
-      const wing = feathers.mesh(body);
+      const wing = feathers.mesh(template);
       wing.position.set(-0.096, 0.823, s * 0.19);
       wing.userData.side = s;
     }
   }
-  if (type.startsWith('ally-')) ring(root, 0.526, 0x74ffff, 0.8, 0.06);
+  unitModels.set(type, template);
+  return template;
+}
+
+// Rings and wings are immutable meshes shared by all spawns of each type.
+const unitRings = new Map();
+function unitRing(root, type, ...args) {
+  if (!unitRings.has(type)) unitRings.set(type, ring(new T.Group(), ...args));
+  root.add(unitRings.get(type).clone());
+}
+
+export function unit(parent, type) {
+  const root = group(parent);
+  spot(root, 0, 0, 1.5, 0.914);
+  const body = unitMesh(type).clone();
+  root.add(body);
+  if (type.startsWith('buyer-')) {
+    const token = coinMesh.clone();
+    token.scale.setScalar(0.67);
+    token.rotation.z = -Math.PI / 2;
+    token.position.set(0.32, 0.84, 0);
+    body.add(token);
+    root.userData.offer = token;
+    const purchase = cargoMesh.clone();
+    purchase.position.set(0.413, 0.688, 0);
+    purchase.scale.setScalar(0.71);
+    body.add(purchase);
+    root.userData.purchase = purchase;
+  }
+  if (type.startsWith('ally-')) unitRing(root, 'ally', 0.526, 0x74ffff, 0.8, 0.06);
   if (type === 'collector' || type === 'trader') {
     root.userData.pack = group(root, -0.578, 1.08, 0);
+    root.userData.coins = group(root, -0.57, 1.14, -0.395);
+    root.userData.coins.scale.setScalar(0.72);
     root.userData.pack.scale.setScalar(0.66);
-    ring(root, 0.575, type === 'collector' ? 0x79ffe0 : 0xeabbff, 0.87, 0.042);
+    unitRing(root, type, 0.575, type === 'collector' ? 0x79ffe0 : 0xeabbff, 0.87, 0.042);
   }
   if (type === 'brute') root.scale.setScalar(1.51);
+  if (type === 'breaker') root.scale.setScalar(1.61);
+  if (type === 'warlord') {
+    root.scale.setScalar(1.94);
+    unitRing(root, type, 0.563, 0xff6139, 0.95, 0.076);
+  }
   if (type === 'villager') root.scale.setScalar(0.699);
   return root;
 }

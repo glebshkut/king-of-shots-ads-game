@@ -1,7 +1,20 @@
 import * as T from './vendor/three.module.min.js';
-import { Model, palette as p, randomStream, group } from './models.js';
+import { Model, palette as p, randomStream, group, release } from './models.js';
 
-import { riverX, crossings, lanes, districts, bridgeHalfWidth } from './map.js';
+import {
+  riverX,
+  crossings,
+  lanes,
+  bridgeHalfWidth,
+  keyOf,
+  cellX,
+  cellWidth,
+  cellDepth,
+  core,
+  hash,
+  world,
+  cellAt,
+} from './map.js';
 
 function pine(m, x, y, z, scale, random) {
   const foliage = random() < 0.45 ? [0x214e4f, 0x27605a, 0x317563] : [0x285855, 0x33715e, 0x4b8661];
@@ -82,6 +95,26 @@ function bridge(m, z) {
 
 const paths = [
   ...lanes,
+  [
+    [-9.47, -13.41],
+    [-8.42, -11.84],
+    [-4.76, -10.83],
+    [-2.15, -8.01],
+    [-2.4, -6.99],
+  ],
+  [
+    [-0.03, -4.64],
+    [2.19, -6.87],
+    [1.17, -10.23],
+    [1.36, -12.11],
+  ],
+  [
+    [-7.92, -11.53],
+    [-5.26, -11.47],
+    [-1.37, -12.15],
+    [1.1, -11.9],
+    [4.5, -11.55],
+  ],
   [
     [-4, -1],
     [-6, 1.3],
@@ -178,10 +211,10 @@ function roads(m, random, segments = paths, raised = false) {
   return (x, z) => samples.some(([px, pz, w]) => (px - x) ** 2 + (pz - z) ** 2 < (w + 0.07) ** 2);
 }
 
-function river(m, land, random) {
+function river(m, land, random, j) {
   let prev;
-  for (let k = -90; k <= 90; k++) {
-    const z = k * 0.42;
+  for (let k = 0; k <= 25; k++) {
+    const z = j * cellDepth + k * 0.4;
     const cx = riverX(z);
     const w = 1.94 + 0.16 * Math.sin(z * 1.5) + random() * 0.14;
     const row = [-1, 1].map((side) => [
@@ -222,121 +255,167 @@ function river(m, land, random) {
   }
 }
 
-function meadow(m, random) {
-  const size = 2.2;
-  let previous;
-  for (let j = -19; j <= 19; j++) {
-    const z = j * size;
-    const row = [];
-    for (let i = -19; i < 20; i++) {
-      const x = i * size;
-      const px = x + (random() - 0.5) * 1.25;
-      const pz = z + (random() - 0.5) * 1.25;
-      row.push([px, 0, pz]);
+// Forest, meadow and river meshes are cached in a window around the rider.
+// The same seed regenerates a patch after it leaves and re-enters the view.
+function grass(m, x, z, width, depth, random) {
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 5; j++) {
+      const a = x + (i * width) / 5,
+        b = z + (j * depth) / 5,
+        c = x + ((i + 1) * width) / 5,
+        d = z + ((j + 1) * depth) / 5;
+      const hue = 0.49 + 0.26 * Math.sin(a * 0.52 + b * 0.32) + 0.23 * Math.cos(b * 0.69);
+      const color = new T.Color(0x98b544).lerp(new T.Color(0xd4bd4d), hue).getHex();
+      const mid = [a + (c - a) * (0.2 + random() * 0.6), 0, b + (d - b) * (0.2 + random() * 0.6)];
+      const corners = [
+        [a, 0, b],
+        [a, 0, d],
+        [c, 0, d],
+        [c, 0, b],
+      ];
+      for (let k = 0; k < 4; k++)
+        m.face(color, corners[k], corners[(k + 1) % 4], mid, 0.94 + random() * 0.09);
     }
-    // End both grassy banks at the shoreline, leaving the channel open.
-    if (previous) {
-      for (let i = 0; i < row.length - 1; i++) {
-        const a = previous[i],
-          b = row[i],
-          c = row[i + 1],
-          d = previous[i + 1];
-        if (a[0] > 6 && a[0] < 16) continue;
-        const h = 0.5 + 0.26 * Math.sin(a[0] * 0.52 + a[2] * 0.32) + 0.24 * Math.cos(a[2] * 0.69);
-        const color = new T.Color(0x98b544).lerp(new T.Color(0xd4bd4d), h).getHex();
-        m.face(color, a, b, c, 0.94 + random() * 0.08);
-        m.face(color, c, d, a, 0.95 + random() * 0.08);
-      }
-    }
-    previous = row;
-  }
-  for (let k = -90; k < 90; k++) {
-    const z = k * 0.42;
-    for (const side of [-1, 1]) {
-      const outer = side < 0 ? 5 : 20;
-      const edge = (t) => [riverX(t) + side * 2.01, 0, t];
-      const quad = [[outer, -0.018, z], [outer, -0.018, z + 0.42], edge(z + 0.42), edge(z)];
-      if (side > 0) quad.reverse();
-      m.quad(0xb3ba48, ...quad, 0.986 + random() * 0.026);
-    }
-  }
 }
 
-function forestAt(x, z, margin = 0) {
-  if (x < -13 + margin && x > -24 - margin && z > -4.3 - margin && z < 6 + margin) return 'west';
-  if (z > 8.85 - margin && z < 19.4 + margin && x > -3.7 - margin && x < 6.1 + margin) return 'grove';
+function reach(scene, j) {
+  const root = group(scene),
+    bank = new Model(),
+    water = new Model(),
+    random = randomStream(hash(953, j, 11));
+  river(water, bank, random, j);
+  for (let k = 0; k < 25; k++) {
+    const z = j * cellDepth + k * 0.4;
+    for (const side of [-1, 1]) {
+      const edge = (t) => [riverX(t) + side * 2.01, 0, t];
+      const outer = side < 0 ? 8.38 : 14.42;
+      const quad = [[outer, -0.016, z], [outer, -0.016, z + 0.4], edge(z + 0.4), edge(z)];
+      if (side > 0) quad.reverse();
+      bank.quad(0xb3ba48, ...quad, 0.986 + random() * 0.026);
+    }
+  }
+  bank.mesh(root, { shadow: false });
+  water.mesh(root, { shadow: false });
+  return root;
 }
-function wilderness(m, random, woods) {
-  for (let i = 0; i < 470; i++) {
-    const x = random() * 74 - 34;
-    const z = random() * 68 - 34;
-    const d = Math.max(-x - 14, Math.abs(z) - 11, x - 25);
-    if (d < 0.2 || Math.abs(x - riverX(z)) < 3) continue;
-    const h = Math.min(6, d * 0.54) * (0.7 + random() * 0.46);
-    const radius = 1.3 + random() * 2.5;
-    if (forestAt(x, z, radius * 0.91)) continue;
-    const sides = 5 + Math.floor(random() * 4);
-    const angle = random() * 2.1;
-    m.round(
-      [0x827c80, 0x8c837b, 0x77757e][i % 3],
-      x,
-      h * 0.46 - 0.44,
-      z,
-      radius,
-      h + 0.8,
-      0.81,
-      sides,
-      angle
-    );
-    m.round(0x929c46, x, h * 0.96 - 0.06, z, radius * 0.82, 0.24, 0.94, sides, angle);
-    for (let j = 0; j < 3; j++) {
-      const dx = (random() - 0.5) * radius * 0.94;
-      const dz = (random() - 0.5) * radius * 0.94;
-      if (random() < 0.19) broadleaf(m, x + dx, h * 0.96, z + dz, 0.7 + random() * 0.65, random);
-      else pine(m, x + dx, h * 0.96, z + dz, 0.77 + random() * 1.1, random);
-    }
-  }
-  const groves = [
-    [-14, -7, 5],
-    [-11, -9.8, 6],
-    [-4, -10.5, 7],
-    [4.5, -9.9, 6],
-    [8, -9, 5],
-    [16.4, -10, 8],
-    [17.6, -1, 4],
-    [20.3, 2, 4],
-    [16, 10.8, 7],
-    [8, 11.6, 6],
-    [2, 12.8, 7],
-    [-5, 11, 4],
-    [-12, 9.9, 7],
-    [-15, 4.8, 6],
-    [-15, -0.4, 4],
-    [-13, -4, 4],
-  ];
-  for (const [x, z, count] of groves) {
-    for (let j = 0; j < count; j++) {
-      const tx = x + random() * 4.8 - 2.4;
-      const tz = z + random() * 3 - 1.5;
-      if (Math.abs(tx - riverX(tz)) < 2.4 || (tx > 7 && crossings.some((c) => Math.abs(tz - c) < 2.38)))
+
+function tile(scene, i, j, land, seed, entries) {
+  const root = group(scene),
+    m = new Model(),
+    deco = new Model();
+  const random = randomStream(hash(seed, i, j)),
+    x = cellX(i),
+    z = j * cellDepth;
+  const home = core(i, j);
+  const opposite = i === 1 && (j === -1 || j === 0);
+  grass(m, x, z, cellWidth, cellDepth, random);
+  if (!land && !home) {
+    const wood = group(root);
+    const trees = new Model();
+    for (let k = 0; k < 36; k++) {
+      const tx = x + 0.1 + random() * 10.8,
+        tz = z + 0.1 + random() * 9.8;
+      if (opposite && (tx < 17.58 || Math.abs(tz - crossings[j + 1]) < 2.16)) continue;
+      if (
+        entries.some(
+          ({ x, z, di, dj }) =>
+            Math.abs((tx - x) * dj + (tz - z) * di) < 1.72 && Math.hypot(tx - x, tz - z) < 4.6
+        )
+      )
         continue;
-      const grove = woods[forestAt(tx, tz, 0.5)] || m;
-      const tree = random() < 0.34 ? broadleaf : pine;
-      tree(grove, tx, 0, tz, 0.73 + random() * 0.95, random);
-      grove.lump(0x767448, tx + 0.4, 0.04, tz + 0.1, 0.79, 0.4, 0.68, random());
+      // Shorter saplings on the near rim leave the roadside stores visible.
+      const scale = (0.76 + random() * 0.93) * (tz - z < 2.3 ? 0.61 : 1);
+      const tree = random() < 0.31 ? broadleaf : pine;
+      tree(trees, tx, 0, tz, scale, random);
+      if (k % 4 === 0) trees.lump(0x7a8043, tx + 0.42, 0.06, tz, 0.79, 0.4, 0.68, random());
+    }
+    trees.mesh(wood);
+    root.userData.wood = wood;
+  } else if (land) {
+    const segment = land.path.slice(1);
+    if (land.i >= 1 && !land.from) segment.length = 2;
+    if (land.raid) segment.unshift(land.path[0]);
+    roads(m, random, [segment], true);
+    for (let k = 0; k < 56; k++) {
+      const tx = x + random() * cellWidth,
+        tz = z + random() * cellDepth;
+      const col = k % 3 ? 0x96a83f : 0xffebaa;
+      deco.facet(col, tx, 0.06, tz, 0.064, 0.093, 0.088, k * 0.7);
+    }
+    for (const side of [-1, 1]) {
+      const xx = land.cx + side * 3.6,
+        zz = land.cz + side * 3.99;
+      fence(deco, xx - 1, zz, xx + 1.22, zz, 0.58);
+      for (let n = 0; n < 6; n++)
+        deco.box(0xf0ae3e, xx - 0.8 + 0.34 * n, 0.17, zz - side * 0.49, 0.24, 0.31, 0.73);
+    }
+  } else {
+    if (j === -2) {
+      if (i === -1) {
+        fence(deco, -12.86, -12.62, -11.18, -12.03, 0.65);
+        fence(deco, -9.28, -17.12, -7.14, -17.29, 0.68);
+        broadleaf(deco, -12.41, 0, -17.66, 1.11, random);
+        broadleaf(deco, -6.92, 0, -18.13, 1.23, random);
+      } else {
+        broadleaf(deco, -0.22, 0, -15.98, 0.96, random);
+        broadleaf(deco, 6.04, 0, -11.52, 1.2, random);
+        fence(deco, 4.43, -14.4, 6.54, -14.65, 0.66);
+        for (let k = 0; k < 3; k++) {
+          const tx = 4.67 + 0.72 * k;
+          deco.round(p.oak, tx, 0.41, -13.89, 0.069, 0.8, 1, 6);
+          for (let j = 0; j < 3; j++)
+            deco.round(
+              j % 2 ? p.cream : p.flag,
+              tx,
+              0.89,
+              -13.89 + 0.035 * j,
+              0.31 - 0.11 * j,
+              0.072,
+              1,
+              10,
+              0,
+              0,
+              Math.PI / 2
+            );
+        }
+      }
+    }
+    for (const [tx, tz, sz] of [
+      [-8.3, -4.3, 1.19],
+      [-2.9, -5.5, 0.93],
+      [-8.4, 3.3, 1.02],
+      [3.9, -6.1, 1.03],
+      [0.1, 9.4, 1.1],
+    ]) {
+      if (tx >= x && tx < x + 11 && tz >= z && tz < z + 10) broadleaf(deco, tx, 0, tz, sz, random);
     }
   }
-  for (const [x, z, s] of [
-    [-8.3, -4.3, 1.21],
-    [-2.9, -5.5, 0.96],
-    [-8.4, 3.3, 1.02],
-    [3.9, -6.1, 1.17],
-    [7.9, 8.47, 0.91],
-    [0.1, 9.4, 1.1],
-    [-13.8, 3.1, 0.97],
-  ]) {
-    broadleaf(woods[forestAt(x, z)] || m, x, 0, z, s, random);
+  if (entries.length) {
+    for (const { x, z, di, dj } of entries) {
+      for (const side of [-1, 1]) {
+        const px = x + side * 1.6 * dj,
+          pz = z + side * 1.6 * di;
+        deco.box(p.timber, px, 0.94, pz, 0.15, 1.88, 0.16);
+        deco.facet(p.gold, px, 2, pz, 0.119, 0.21, 0.12);
+        deco.box(0xbb322d, px + 0.249, 1.56, pz, 0.56, 0.58, 0.091);
+        deco.box(p.gold, px + 0.257, 1.54, pz + 0.054, 0.182, 0.18, 0.044, 0, 0.785);
+      }
+    }
+    roads(
+      m,
+      random,
+      entries.map(({ x, z, di, dj }) => [
+        [x + di * 3.86, z + dj * 3.86],
+        [x, z],
+        [x - di * 4.94, z - dj * 4.94],
+      ]),
+      true
+    );
   }
+  root.userData.gates = entries.map((e) => e.x + ',' + e.z).join('|');
+  m.mesh(root, { shadow: false });
+  if (deco.vertices.length) deco.mesh(root);
+  return root;
 }
 
 function scatter(m, random, onPath) {
@@ -390,26 +469,9 @@ function scatter(m, random, onPath) {
 export function landscape(scene) {
   const random = randomStream(15102);
   const ground = new Model(),
-    trees = new Model(),
-    water = new Model();
-  meadow(ground, random);
-  river(water, ground, random);
+    trees = new Model();
   crossings.forEach((z) => bridge(trees, z));
   const onPath = roads(ground, random);
-  const woods = { west: new Model(), grove: new Model() };
-  wilderness(trees, random, woods);
-  const plots = districts.map((d) => {
-    const forest = woods[d.id],
-      road = new Model();
-    for (let j = 0; j < 42; j++) {
-      const x = d.id === 'west' ? -14 - random() * 8 : random() * 9 - 3.4;
-      const z = d.id === 'west' ? random() * 10 - 4.3 : 10 + random() * 9.5;
-      const tree = random() < 0.32 ? broadleaf : pine;
-      tree(forest, x, 0, z, 0.63 + random() * 1.04, random);
-    }
-    roads(road, random, [d.road], true);
-    return { id: d.id, forest: forest.mesh(scene), road: road.mesh(scene, { shadow: false }) };
-  });
   scatter(ground, random, onPath);
   for (const ends of [
     [-13.6, 1.6, -11.8, 2.4],
@@ -424,7 +486,6 @@ export function landscape(scene) {
   }
   ground.mesh(scene, { shadow: false });
   trees.mesh(scene);
-  water.mesh(scene, { shadow: false });
 
   const ripples = [];
   const glints = group(scene);
@@ -435,15 +496,85 @@ export function landscape(scene) {
   const transform = new T.Object3D();
   for (let i = 0; i < surface.count; i++)
     ripples.push({ z: random() * 40 - 20, x: random() * 3.7 - 1.85, phase: random() * 6.28 });
-  let firstFrame = true;
-  return (time, levels, dt) => {
-    for (const plot of plots) {
-      const open = !!levels[plot.id];
-      plot.road.visible = open;
-      plot.forest.scale.y = open ? Math.max(0.001, plot.forest.scale.y - (firstFrame ? 1 : dt * 2.14)) : 1;
-      plot.forest.visible = plot.forest.scale.y > 0.001;
+  const tiles = new Map(),
+    waterways = new Map(),
+    falling = [];
+  let windowKey = '',
+    villageSeed;
+  return (time, state, dt, focus, camera) => {
+    if (villageSeed !== state.seed) {
+      for (const mesh of tiles.values()) release(mesh);
+      for (const obj of falling) release(obj);
+      falling.length = 0;
+      tiles.clear();
+      windowKey = '';
+      villageSeed = state.seed;
     }
-    firstFrame = false;
+    const c = cellAt(focus.x, focus.z);
+    const padX = Math.ceil(camera.right / cellWidth) + 1;
+    const padZ = Math.ceil((camera.top * 1.48 + 4) / cellDepth) + 1;
+    const key = [c.i, c.j, padX, padZ, state.land.length].join(',');
+    if (key !== windowKey) {
+      windowKey = key;
+      const map = world(state);
+      const keep = new Set(),
+        wet = new Set();
+      const gates = new Map(),
+        seen = new Set();
+      for (const {
+        spawn: [x, z],
+        edge,
+      } of map.roads.values()) {
+        const name = edge.x + ',' + edge.z;
+        if (seen.has(name)) continue;
+        seen.add(name);
+        const id = cellAt(x, z).key;
+        if (!gates.has(id)) gates.set(id, []);
+        gates.get(id).push(edge);
+      }
+      const i0 = c.i - padX,
+        i1 = c.i + padX;
+      for (let j = c.j - padZ; j <= c.j + padZ; j++) {
+        if (i0 <= 1 && i1 >= 0) {
+          wet.add(j);
+          if (!waterways.has(j)) waterways.set(j, reach(scene, j));
+        }
+        for (let i = i0; i <= i1; i++) {
+          const id = keyOf(i, j),
+            plot = map.built.get(id);
+          keep.add(id);
+          const gatesHere = gates.get(id) || [];
+          if (tiles.has(id)) {
+            const existing = tiles.get(id),
+              wood = existing.userData.wood;
+            if (plot && wood) {
+              scene.add(wood);
+              falling.push(wood);
+            } else if (existing.userData.gates === gatesHere.map((e) => e.x + ',' + e.z).join('|')) continue;
+            release(existing);
+          }
+          tiles.set(id, tile(scene, i, j, plot, state.seed, gatesHere));
+        }
+      }
+      for (const [id, mesh] of tiles)
+        if (!keep.has(id)) {
+          release(mesh);
+          tiles.delete(id);
+        }
+      for (const [id, mesh] of waterways)
+        if (!wet.has(id)) {
+          release(mesh);
+          waterways.delete(id);
+        }
+    }
+    for (let i = falling.length - 1; i >= 0; i--) {
+      const obj = falling[i];
+      obj.scale.y -= dt * 2.35;
+      if (obj.scale.y <= 0.04) {
+        release(obj);
+        falling.splice(i, 1);
+      }
+    }
     ripples.forEach(({ x, z, phase }, i) => {
       const pz = ((z + 20 + time * 0.73) % 40) - 20;
       transform.position.set(riverX(pz) + x, -0.314, pz);

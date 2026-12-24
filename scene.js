@@ -1,10 +1,13 @@
+import { operational } from './progression.js';
 import * as T from './vendor/three.module.min.js';
 import { landscape } from './valley.js';
 import { Model, group, ring, release, palette as p, randomStream } from './models.js';
 import { building, animateTown, outskirts, lighting } from './village.js';
-import { homes, sites, visible, depot } from './map.js';
+import { world as village, cellAt } from './map.js';
+import { capacity } from './economy.js';
 import { rider, unit, loot, walk } from './actors.js';
 
+const handheld = matchMedia('(pointer: coarse)').matches;
 export const canvas = document.getElementById('view');
 const renderer = new T.WebGLRenderer({
   canvas,
@@ -14,19 +17,22 @@ const renderer = new T.WebGLRenderer({
 });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+let shadowDue = 0;
 const scene = new T.Scene();
 const sky = new T.HemisphereLight(0xfff6f0, 0xe2b3b4, 1.68);
 const sun = new T.DirectionalLight(0xffe2a8, 2.36);
 sun.position.set(-19, 21, 14);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+const mapSize = handheld ? 1024 : 2048;
+sun.shadow.mapSize.set(mapSize, mapSize);
 Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 79 });
 sun.shadow.normalBias = 0.029;
 sun.shadow.bias = -0.00022;
 sun.shadow.radius = 2;
 scene.background = new T.Color(0x668578);
 scene.fog = new T.Fog(0xffe4b0, 59, 80);
-scene.add(sun, sky);
+scene.add(sun, sky, sun.target);
 const camera = new T.OrthographicCamera(-17, 17, 10, -10, 0.1, 120);
 const focus = new T.Vector3();
 const vector = new T.Vector3();
@@ -48,14 +54,6 @@ for (let j = 0; j < glimmer.count; j++) {
 }
 scene.add(glimmer);
 outskirts(town);
-const cart = new Model();
-cart.box(p.timber, depot.x, 0.21, depot.z, 1.12, 0.34, 0.71);
-for (const side of [-1, 1]) {
-  cart.box(p.plank, depot.x, 0.46, depot.z + side * 0.336, 1.172, 0.33, 0.095);
-  cart.round(p.oak, depot.x, 0.277, depot.z + side * 0.405, 0.296, 0.103, 1, 9, 0, 0, Math.PI / 2);
-  cart.round(p.gold, depot.x, 0.277, depot.z + side * 0.48, 0.087, 0.065, 1, 7, 0, 0, Math.PI / 2);
-}
-cart.mesh(town);
 const hero = rider(scene);
 const cursor = ring(scene, 0.488, 0xffffce, 1, 0.063);
 cursor.visible = false;
@@ -67,40 +65,76 @@ export function mark(x, z) {
   cursor.visible = true;
 }
 
-function resize() {
-  const w = innerWidth,
-    h = innerHeight;
-  renderer.setSize(w, h, false);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75, Math.sqrt(3600000 / (w * h))));
-  const width = Math.min(48, Math.max(15, Math.min(34, (22 * w) / h), (w / h) * 17.6)) * scale;
+let w = innerWidth,
+  h = innerHeight;
+export let revision = 0;
+function projection() {
+  const width =
+    Math.min(54, Math.max(w < 600 ? 16.7 : 18, Math.min(34, (22 * w) / h), (w / h) * 17.6)) * scale;
   camera.right = width / 2;
   camera.left = -width / 2;
   camera.top = (width * h) / w / 2;
   camera.bottom = -camera.top;
   camera.updateProjectionMatrix();
 }
-resize();
-addEventListener('resize', resize);
-export function zoom(delta) {
-  scale = T.MathUtils.clamp(scale + delta, 0.73, 1.24);
-  resize();
+function resize() {
+  w = canvas.clientWidth || innerWidth;
+  h = canvas.clientHeight || innerHeight;
+  const ratio = Math.min(
+    devicePixelRatio,
+    handheld ? 1.55 : 1.75,
+    Math.sqrt((handheld ? 1290000 : 3600000) / (w * h))
+  );
+  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+  renderer.setSize(w, h, false);
+  projection();
+  revision++;
 }
-
+resize();
+new ResizeObserver(resize).observe(canvas);
+canvas.addEventListener('webglcontextrestored', () => {
+  shadowDue = 0;
+  revision++;
+});
+export function zoom(delta) {
+  scale = T.MathUtils.clamp(scale + delta, 0.61, 1.47);
+  projection();
+}
+export function resetZoom() {
+  scale = 1;
+  projection();
+}
+export function inView(pos, margin = 4) {
+  return (
+    Math.abs(pos.x - focus.x) <= camera.right + margin &&
+    Math.abs(pos.z - focus.z) <= camera.top * 1.47 + margin
+  );
+}
+export function bounds(margin) {
+  const dx = camera.right + margin,
+    dz = camera.top * 1.47 + margin;
+  return { left: focus.x - dx, right: focus.x + dx, top: focus.z - dz, bottom: focus.z + dz };
+}
 export function world(x, y) {
-  ray.setFromCamera({ x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 }, camera);
+  ray.setFromCamera({ x: (x / w) * 2 - 1, y: 1 - (y / h) * 2 }, camera);
   const hit = ray.ray.intersectPlane(ground, vector);
   return { x: hit.x, z: hit.z };
 }
-export function screen(x, z, h = 0) {
-  vector.set(x, h, z).project(camera);
+export function screen(x, z, height = 0) {
+  vector.set(x, height, z).project(camera);
   return {
-    x: Math.round((innerWidth * (1 + vector.x)) / 2),
-    y: Math.round((innerHeight * (1 - vector.y)) / 2),
+    x: Math.round((w * (1 + vector.x)) / 2),
+    y: Math.round((h * (1 - vector.y)) / 2),
   };
 }
 
-export function setTown(levels, raised) {
-  const dwellings = homes(levels).map(([x, z, yaw]) => ({
+let townKey = '',
+  buildList = [],
+  raisedId = '';
+export function setTown(state, raised) {
+  shadowDue = 0;
+  const map = village(state);
+  const houses = map.houses.map(([x, z, yaw]) => ({
     id: 'house',
     key: 'home' + x + ',' + z,
     x,
@@ -108,23 +142,50 @@ export function setTown(levels, raised) {
     yaw,
     r: 1.1,
   }));
-  for (const site of [...sites, ...dwellings]) {
-    if (site.clearing || !visible(levels, site)) continue;
-    const key = site.key || site.id;
-    const level = site.key ? 1 : levels[key] || 0;
-    const previous = terrainItems.get(key);
-    if (previous?.level === level) continue;
+  buildList = [...map.buildings, ...houses];
+  raisedId = raised;
+  townKey = '';
+  while (inhabitants.length < Math.min(houses.length + 1, 10)) {
+    inhabitants.push(unit(scene, 'villager'));
+  }
+}
+
+function syncTown(state) {
+  const cell = cellAt(focus.x, focus.z);
+  const key = [cell.i, cell.j, Math.round(camera.right), Math.round(camera.top)].join('/');
+  if (key === townKey) return;
+  townKey = key;
+  const active = new Set();
+  for (const site of buildList) {
+    if (!inView(site, 18)) continue;
+    const id = site.key || site.id;
+    active.add(id);
+    const level = site.key
+      ? 1
+      : site.workplace
+        ? Number(operational(state, id))
+        : Math.min(state.levels[id] || 0, { hall: 5, range: 5, mill: 3, walls: 5 }[id] || 8);
+    const previous = terrainItems.get(id);
+    if (
+      previous?.level === level &&
+      previous.root.position.x === site.x &&
+      previous.root.position.z === site.z
+    )
+      continue;
     if (previous) release(previous.root);
     const root = building(town, site, level);
-    if (raised && (key === raised || site.key)) {
+    if (raisedId && (id === raisedId || site.key)) {
       root.scale.y = 0.03;
       motions.push({ root, age: 0 });
     }
-    terrainItems.set(key, { root, level });
+    terrainItems.set(id, { root, level, site });
   }
-  while (inhabitants.length < dwellings.length + 1) {
-    inhabitants.push(unit(scene, 'villager'));
-  }
+  for (const [id, entry] of terrainItems)
+    if (!active.has(id)) {
+      release(entry.root);
+      terrainItems.delete(id);
+    }
+  raisedId = '';
 }
 
 export function makeUnit(type) {
@@ -151,6 +212,7 @@ const materials = Object.fromEntries(
 );
 const chip = new T.BoxGeometry(1, 1, 1);
 export function burst(x, z, h, type, count = 9) {
+  if (!inView({ x, z }, 1)) return;
   for (let j = 0; j < count; j++) {
     const mesh = new T.Mesh(chip, materials[type]);
     mesh.position.set(x, h, z);
@@ -195,25 +257,52 @@ const villagersPath = new T.CatmullRomCurve3(
   true
 );
 let initialized = false;
-export function render(time, dt, player, night, gateClosed, helmets, levels) {
+export function render(time, dt, state, night) {
+  const { player, helmets } = state;
   const follow = T.MathUtils.clamp(1 - camera.right / 25, 0.24, 0.87);
-  const margin = Math.max(camera.right - 2.65, 2);
+  const margin = Math.max(camera.right - 3.41, 2);
   const bias = Math.max(0, Math.abs(player.x) - 9) * 0.52 * Math.sign(player.x);
-  const fx = T.MathUtils.clamp(player.x * follow + bias, player.x - margin, player.x + margin);
+  const fx =
+    Math.abs(player.x) > 18
+      ? player.x - Math.sign(player.x) * Math.min(2, margin)
+      : T.MathUtils.clamp(player.x * follow + bias, player.x - margin, player.x + margin);
   const depth = Math.max(3, camera.top * 1.45 - 4.2);
   const fz = T.MathUtils.clamp(
-    player.z * follow + Math.max(0, player.z - 6) * 0.65,
+    player.z * follow + Math.sign(player.z) * Math.max(0, Math.abs(player.z) - 6) * (1 - follow),
     player.z - depth,
     player.z + depth
   );
-  focus.lerp(vector.set(fx, 0, fz), initialized ? 1 - Math.exp(-dt * 5) : 1);
+  focus.lerp(
+    vector.set(fx, 0, fz),
+    initialized && Math.hypot(focus.x - fx, focus.z - fz) < 25 ? 1 - Math.exp(-dt * 5) : 1
+  );
+  const target = sun.target.position;
+  if (target.distanceTo(focus) > 5) {
+    shadowDue = 0;
+    target.copy(focus).round();
+    sun.position.set(-19, 21, 14).add(target);
+  }
+  syncTown(state);
+  for (const { root, site } of terrainItems.values()) {
+    if (root.userData.ad) root.userData.ad.visible = state.market.ads > 0 || state.market.fair > 0;
+    const piles = root.userData.piles;
+    if (!piles) continue;
+    const fraction =
+      site.id === 'treasury'
+        ? state.treasury / capacity(state, 'vault')
+        : state.stores[site.lane] / capacity(state, 'depot');
+    piles.forEach((item, i) => {
+      item.visible = fraction > i / 3;
+      item.scale.y = 0.3 + 0.95 * T.MathUtils.clamp(fraction * 3 - i, 0, 1);
+    });
+  }
   camera.position.set(focus.x, 35, focus.z + 37);
   camera.lookAt(focus);
   camera.updateMatrixWorld();
   initialized = true;
   hero.root.position.set(player.x, player.y, player.z);
   hero.root.rotation.y = player.angle;
-  hero.animate(time, player.pace, helmets);
+  hero.animate(time, player.pace, helmets, player.gold || state.coins);
   sun.color.copy(sunColor).lerp(moonColor, night);
   sun.intensity = 2.44 - night * 0.73;
   sky.color.copy(daySky).lerp(nightSky, night);
@@ -221,8 +310,8 @@ export function render(time, dt, player, night, gateClosed, helmets, levels) {
   scene.fog.color.copy(amber).lerp(haze, night);
   scene.background.copy(scene.fog.color);
   lighting(night);
-  animateTown(town, time, gateClosed);
-  stream(time, levels, dt);
+  animateTown(town, time, state.gate > 0);
+  stream(time, state, dt, focus, camera);
   for (let i = motions.length - 1; i >= 0; i--) {
     const motion = motions[i];
     motion.age += dt * 1.63;
@@ -273,6 +362,10 @@ export function render(time, dt, player, night, gateClosed, helmets, levels) {
       obj.rotation.x += 7 * dt;
       obj.scale.setScalar(Math.min(0.145, part.life * 0.41));
     }
+  }
+  if (time >= shadowDue) {
+    renderer.shadowMap.needsUpdate = true;
+    shadowDue = time + (handheld ? 1 / 20 : 1 / 40);
   }
   renderer.render(scene, camera);
 }

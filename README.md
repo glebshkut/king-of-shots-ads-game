@@ -4,16 +4,77 @@
 
 I saw a KingShot ad where a king rode out to defend a village. What caught my eye was the trip back. The king came home with a stack of helmets, traded them for gold and spent it on another tower just in time for the next attack. I downloaded the game because I wanted to play that part. The game I tried was different, so I made Alderwatch.
 
-Ride between two river crossings. Pick up the helmets that raiders drop, build up an economy and decide where to send your defenders. Every minute brings a stronger wave. How many dawns can your village survive?
+Ride between two river crossings. Pick up the helmets that raiders drop, build up an economy and decide where to send your defenders. The roads get busier as you expand. How far can you push the forest back while keeping the bridges defended?
 
-## Get started
+[![Alderwatch gameplay with helmet buyers, a windmill, two guard towers and an attack at the bridges](preview.jpg)](https://glebshkut.github.io/king-of-shots-ads-game/)
+
+## Your first sale
+
+1. Ride toward the two glowing helmets on the road to the bridges. Your rider picks them up and stacks them on the saddle.
+2. Tap **Helmets** to ride to the striped market. Your order gets priority over traders on the way there. Each waiting buyer buys one helmet. Your rider takes the gold to the chest.
+3. Open **Treasury → Withdraw**. Building, hiring and upgrades use only the coins in your pocket. A full treasury blocks new sales, including sales by traders.
+4. Buy a tower at either bridge for 10 gold. Your rider and towers fire automatically. Stay near the first tower when the siege warning appears.
+
+## Controls
 
 - Tap the ground to ride or drag to steer. On desktop, use **WASD** or the arrow keys.
-- Ride over helmets. Tap the helmet counter to visit the striped market.
+- Pinch or use the mouse wheel to zoom. Hold left or right near a riverbank to steer onto the nearest bridge.
 - Tap a building marker to ride there and build. Press **E** beside a site on desktop.
-- Your rider fires automatically. Use the three-arrow button or press **Space** for a volley.
-- Hire collectors and traders under **Workers**. Recruit guards, sky archers and winged lancers at the **Barracks**.
-- Pause for help or press **Esc**. Your browser saves your village locally.
+- Tap the keep’s health bar or press **H** to ride home. Tap an empty helmet counter to find a stocked store or a nearby helmet pile.
+- Tap the minimap or press **M** to open the village map. Pan by dragging, zoom with **+** and **−**, and use the compass to fit the whole village.
+- Press **Esc** or tap **Pause** for help. **Pause → New game** asks for confirmation before replacing your village with a fresh map and 15 gold. Your best day stays on record.
+
+## Keep the market moving
+
+The line starts with six places. Each buyer waits up to 18 seconds after arriving. A shrinking bar shows their remaining patience. A red exclamation mark means they're about to leave. The quote applies to every helmet sold in a single handoff.
+
+| Buyers waiting | 1 | 2–3 | 4–5 | 6–7 | 8–9 | 10+ |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gold per helmet | 4 | 5 | 6 | 7 | 8 | 9 |
+
+The market starts with five trades per ten seconds, shared by the rider and all traders. Buy upgrades in **Market** for a longer queue, more patient visitors or a faster counter. Tap the sign beside the stall to visit the market. Your first **Promote** purchase costs 10 gold and doubles arrivals for 45 seconds. Later promotions cost more and give a smaller boost. Serve ten buyers in a row without anyone leaving to start a 20-second fair with 50% more arrivals.
+
+Collectors take helmets from the battlefield to the nearest store on their assigned road. Traders take helmets from that store to the market and deliver the proceeds to the treasury. Tap a store with an empty saddle to load helmets. Raise the limits for stores, the treasury and your pocket in **Treasury**.
+
+### What if I’m carrying helmets and the market is busy?
+
+Tap **Helmets** and wait at the stall for a buyer or the next counter reset. Any helmets left after a partial sale stay on your saddle. You can also use **Cargo** while carrying helmets.
+
+- **Store helmets** rides to the nearest store with room. If the first store fills up, the rider tries the next one.
+- **Set down here** leaves a pile for collectors, even if every store is full or the market has been destroyed. Ride away and return to pick it up yourself.
+
+## Grow and defend the village
+
+- **Map → Grow** shows the cost and risk of each adjoining plot. Clear green forest for two homes, a tower site and dawn income. Orange plots pay more and add an enemy road and a helmet store. The first plot costs 35 gold. Each later plot costs another 5 gold. Risk varies by village and stays the same when you reload.
+- **Map → Roads** lists every active entry. You can also tap a bridge or road name in the world. The shield number counts assigned defenders. Check ground and flying raiders, ride to the crossing, or select **Visit barracks** to recruit for that road.
+- **Map → Move** lets you pick an open position marked with a green plus. You ride to the original building before moving it. Moving is free and preserves upgrades and damage. Town Hall, the gatehouse and cottages stay in place.
+- **Workers**, **Barracks**, **Market** and **Treasury** take you to the building. You can hire, train, trade, withdraw or upgrade there. Select a road before hiring, change assignments later, or leave them on **Auto**. Train collectors and traders to walk faster and carry more.
+
+### Which defenses should I buy?
+
+| Defender | Targets | Starting health | First recruit |
+| --- | --- | ---: | ---: |
+| Shield guard | Ground | 46 HP | 15 gold |
+| Sky archer | Air | 25 HP | 20 gold |
+| Winged lancer | Ground and air | 30 HP | 40 gold |
+
+Raiders enter from beyond the village boundary. Their entrances move as you grow. Nearby groups concentrate on a shared target. A red road label warns you about a hammer-bearing siege party. Check the health bars above your troops and towers. A fallen soldier leaves the roster permanently. Recruit a replacement at the barracks.
+
+The workers’ lodge, barracks and market can fall. Tap the ruins, ride there and choose **Rebuild**. Your existing workers and patrols keep moving, but you need an operating market to trade. The treasury and helmet stores are protected so you can recover. Destroyed towers, windmills and archery camps can be built again on their original sites.
+
+### How do upgrades work?
+
+A level 1 Town Hall allows level 4 towers and level 2 upgrades for other buildings, storage, the market and worker training. Each Town Hall upgrade raises these limits by one and adds saddle space. New districts can raise your hiring limits up to the allowance for your Town Hall.
+
+Prices rise with repeated purchases and the benefits of later upgrades taper off. For example, the first four winged lancers cost 40, 50, 80 and 100 gold. Replacing casualties counts toward the next price. If a purchase exceeds your pocket limit, visit the treasury and upgrade your pocket.
+
+### Why survive another day?
+
+A day lasts one minute. Raids continue through 36 seconds of daylight and intensify for 24 seconds at night. Dawn pays the treasury, heals surviving patrols and repairs surviving defenses. New days bring stronger enemies, including armored warlords worth seven helmets.
+
+There is no final day or fixed edge to the village. When the keep falls, attackers retreat, the keep recovers and the next raids start at a lower difficulty. The day counter, land, surviving buildings, workers and supplies carry on. Ruins and casualties remain.
+
+The game pauses when its tab is hidden. The browser stores your village locally. Available memory and browser storage set practical limits on extremely large villages.
 
 ## Questions about the KingShot ads
 
@@ -31,11 +92,11 @@ I expected to spend most of my time on horseback defending bridges. [Century Gam
 
 ### Is King of Shot the same as KingShot? Is this the official game?
 
-“King of Shot” and “King Shot” are common ways to search for **Kingshot**, the mobile strategy game from Century Games. Alderwatch is an independent, unofficial game with its own world, models, sounds and rules. It has no affiliation with Kingshot or Thronefall.
+If you searched for “King of Shot” or “King Shot,” you may have meant **Kingshot**, the mobile strategy game from Century Games. Alderwatch is an independent, unofficial game with its own world, models, sounds and rules. It has no affiliation with Kingshot or Thronefall.
 
 ### Can I play on a phone? Does it have ads or in-app purchases?
 
-Open the [play link](https://glebshkut.github.io/king-of-shots-ads-game/) in a browser with WebGL 2. Alderwatch has no ads, payment prompts or paid upgrades. You earn every coin in the game. The [separate Kingshot app](https://play.google.com/store/apps/details?id=com.run.tower.defense) lists in-app purchases. That listing alone doesn’t establish whether every player sees in-game ads.
+Open the [play link](https://glebshkut.github.io/king-of-shots-ads-game/) in a browser with WebGL 2. Alderwatch has no third-party ads, in-app purchases or real-money upgrades. The market sign promotes your stall to villagers using gold earned in the game. The [separate Kingshot app](https://play.google.com/store/apps/details?id=com.run.tower.defense) lists in-app purchases. That listing alone doesn’t establish whether every player sees in-game ads.
 
 ### How can I see fewer KingShot ads on YouTube?
 
@@ -50,3 +111,13 @@ python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
 Open [localhost on port 8080](http://127.0.0.1:8080/). The repository includes Three.js, so there is no build step. The hosted game and a local server keep separate saves.
+
+## Test the simulation
+
+With Node.js 22.7 or newer, run the economy, navigation, map growth and combat tests from the repository directory.
+
+```sh
+node --test test/*.test.mjs
+```
+
+All models and sound effects are generated in code. The rendering library is distributed with its [Three.js license](vendor/LICENSE).

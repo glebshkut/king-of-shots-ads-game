@@ -7,16 +7,59 @@
       content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
     />
     <title>Alderwatch · A free tower defense game inspired by KingShot ads</title>
-    <meta name="description" content="Looking for a game like the KingShot ads? Play Alderwatch free in your browser. Ride into battle, trade helmets for coins and defend your growing village." />
+    <meta
+      name="description"
+      content="Looking for a game like the KingShot ads? Play Alderwatch free in your browser. Ride into battle, trade helmets for coins and defend your growing village."
+    />
     <meta name="theme-color" content="#162536" />
     <link rel="canonical" href="https://glebshkut.github.io/king-of-shots-ads-game/" />
     <meta property="og:title" content="Alderwatch · The Twin Fords" />
-    <meta property="og:description" content="A free browser tower defense game inspired by the KingShot ads. Ride, collect helmets and grow a village between two bridges." />
+    <meta
+      property="og:description"
+      content="A free browser tower defense game inspired by the KingShot ads. Ride, collect helmets and grow a village between two bridges."
+    />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://glebshkut.github.io/king-of-shots-ads-game/" />
+    <meta property="og:image" content="https://glebshkut.github.io/king-of-shots-ads-game/preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The rider carries helmets between a busy village market and two bridges under attack."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Play Alderwatch · The Twin Fords" />
+    <meta
+      name="twitter:description"
+      content="Trade helmets, hire defenders and hold the bridges in a free browser tower defense game inspired by the KingShot ads."
+    />
+    <meta name="twitter:image" content="https://glebshkut.github.io/king-of-shots-ads-game/preview.jpg" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Alderwatch · The Twin Fords",
+        "url": "https://glebshkut.github.io/king-of-shots-ads-game/",
+        "image": "https://glebshkut.github.io/king-of-shots-ads-game/preview.jpg",
+        "screenshot": "https://glebshkut.github.io/king-of-shots-ads-game/preview.jpg",
+        "description": "An independent real-time tower defense game inspired by the KingShot ads. Ride between bridges, gather helmets and build a village.",
+        "isAccessibleForFree": true,
+        "genre": ["Tower defense", "Strategy", "Village building"],
+        "gamePlatform": "Web browser",
+        "playMode": "https://schema.org/SinglePlayer",
+        "inLanguage": "en"
+      }
+    </script>
     <link rel="icon" href="crest.svg" />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="game.js"></script>
+    <script type="module">
+      import('./game.js').catch((error) => {
+        console.error(error);
+        document.getElementById('load-status').textContent =
+          'The game couldn’t start. Check your connection and use a browser with WebGL 2 enabled.';
+        document.getElementById('retry').hidden = false;
+      });
+    </script>
   </head>
   <body>
     <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -47,6 +90,54 @@
           <path fill="#556484" d="M18 7q10 2 10 12l-.4 7-5 2-1-9Z" />
           <path d="M3 17h26v3H18l-2 8-2-8H3z" fill="#f6c553" stroke="#5b403b" stroke-width=".75" />
           <path fill="#eefbff" d="M7 15q2-6 7-6l-3 6Z" />
+        </symbol>
+        <symbol id="i-chest" viewBox="0 0 32 32">
+          <path d="M2 16V9Q2 4 8 4h16q6 0 6 5v7Z" fill="#be7136" stroke="#ffdd76" stroke-width="1.65" />
+          <path d="M2 15h28v12H2Z" fill="#883e25" stroke="#ffcf68" stroke-width="1.8" />
+          <path d="M8 4v23M24 4v23M1 15h30" stroke="#ffdb68" stroke-width="2.5" />
+          <rect x="12" y="13" width="8" height="8" rx="2" fill="#ffe899" />
+          <path d="M15 15h2v4h-2Z" fill="#70341f" />
+        </symbol>
+        <symbol id="i-crate" viewBox="0 0 32 32">
+          <path fill="#ba793a" stroke="#ffdb99" stroke-width="1.35" d="M3 9h26v19H3z" />
+          <path stroke="#68361d" stroke-width="2" d="M4 14h24M4 21h24" />
+          <path fill="#ffde96" d="M2 9h28v4H2zm0 15h28v4H2zm2-14h3v15H4zm21 0h3v15h-3zM5 25l2 2 20-15-2-2Z" />
+          <path fill="#60e7c6" stroke="#23453e" d="M5 9Q9 0 15 9M13 9Q19-4 26 9Z" />
+        </symbol>
+        <symbol id="i-shop" viewBox="0 0 32 32">
+          <path d="M4 14v14h24V14" fill="none" stroke="currentColor" stroke-width="3" />
+          <path
+            d="M2 12 6 4h20l4 8v1a3.5 3.5 0 0 1-7 0 3.5 3.5 0 0 1-7 0 3.5 3.5 0 0 1-7 0 3.5 3.5 0 0 1-7 0Z"
+            fill="currentColor"
+          />
+          <path fill="currentColor" d="M7 20h9v4H7zm12 0h6v7h-6z" />
+        </symbol>
+        <symbol id="i-horn" viewBox="0 0 32 32">
+          <path d="M2 14h8L26 5v22l-16-7H2z" fill="currentColor" />
+          <path d="m7 20 3 9h6l-4-10M28 10q6 5 0 11z" fill="currentColor" />
+        </symbol>
+        <symbol id="i-map" viewBox="0 0 32 32">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linejoin="round"
+            d="m2 7 9-4 10 4 9-4v22l-9 4-10-4-9 4ZM11 3v22M21 7v22"
+          />
+        </symbol>
+        <symbol id="i-expand" viewBox="0 0 32 32">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            d="M4 12V4h8m8 0h8v8m0 8v8h-8m-8 0H4v-8"
+          />
+        </symbol>
+        <symbol id="i-compass" viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="2" fill="none" />
+          <path fill="currentColor" d="M14 1h4v7h-4zm0 23h4v7h-4zM1 14h7v4H1zm23 0h7v4h-7z" />
+          <circle cx="16" cy="16" r="3" fill="currentColor" />
         </symbol>
         <symbol id="i-castle" viewBox="0 0 32 32">
           <path
@@ -104,11 +195,6 @@
         <symbol id="i-pause" viewBox="0 0 32 32">
           <path fill="currentColor" d="M7 5h6v22H7zm12 0h6v22h-6z" />
         </symbol>
-        <symbol id="i-volley" viewBox="0 0 40 40">
-          <path fill="currentColor" d="M20 0 14 12l4.5-2v17L16 31v8l4-3 4 3v-8l-2.5-4V10l4.5 2Z" />
-          <path id="dart" fill="currentColor" d="M1 8 2 20l3-4 5 10-1 5 3 6 2-5 3-1-3-6-2-1-5-10 5-.5Z" />
-          <use href="#dart" transform="translate(40 0) scale(-1 1)" />
-        </symbol>
         <symbol id="i-sound" viewBox="0 0 32 32">
           <path fill="currentColor" d="M2 12h6l8-7v22l-8-7H2Z" />
           <path
@@ -152,24 +238,24 @@
     <main id="game">
       <canvas
         id="view"
-        aria-label="Alderwatch. Ride with WASD, arrow keys or drag. Click sites to build. Use Space for an arrow volley. Hire workers and patrols in the bottom toolbar."
+        aria-label="Alderwatch. Ride with WASD, arrow keys or drag. Click sites to build. Select Workers, Market or Barracks to ride to that building."
       ></canvas>
       <div id="shade"></div>
       <div id="markers"></div>
       <div id="effects"></div>
       <header>
-        <div class="kingdom">
+        <button class="kingdom" id="home" title="Ride home · H" aria-label="Ride home to Town Hall">
           <div class="crest">
             <svg><use href="#i-castle" /></svg>
           </div>
           <div>
-            <div class="name">Alderwatch</div>
+            <div class="name" id="home-label">Alderwatch</div>
             <div class="meter">
               <div id="hp-bar"></div>
               <output id="hp"></output>
             </div>
           </div>
-        </div>
+        </button>
         <div class="time">
           <div class="day">
             <svg><use id="phase-icon" href="#i-sun" /></svg><span id="phase">Day 1</span>
@@ -179,11 +265,32 @@
         </div>
         <div class="tools">
           <div class="resources">
-            <span title="Gold"
-              ><svg><use href="#i-coin" /></svg><output id="gold" aria-label="Gold"></output
-            ></span>
-            <button id="trade" aria-label="Ride to the helmet market" title="Ride to the helmet market">
-              <svg><use href="#i-helmet" /></svg><output id="helmets" aria-label="Helmets"></output>
+            <button
+              id="pocket"
+              title="Spendable gold and pocket upgrades"
+              aria-label="Pocket and upgrades"
+              aria-controls="management"
+              aria-expanded="false"
+            >
+              <svg><use href="#i-coin" /></svg><span><small>Pocket</small><output id="gold"></output></span>
+            </button>
+            <button
+              id="treasury"
+              title="Withdraw coins and raise limits"
+              aria-label="Treasury and upgrades"
+              aria-controls="management"
+              aria-expanded="false"
+            >
+              <svg><use href="#i-chest" /></svg
+              ><span><small>Treasury</small><output id="bank"></output></span>
+            </button>
+            <button
+              id="trade"
+              aria-label="Ride to the helmet market"
+              title="Trade helmets and deliver the gold"
+            >
+              <svg><use href="#i-helmet" /></svg
+              ><span><small id="cargo-label">Helmets</small><output id="helmets"></output></span>
             </button>
           </div>
           <button id="sound" class="tool" aria-label="Mute sound">
@@ -199,13 +306,19 @@
         <strong id="site-title"></strong><span id="site-info"></span>
         <button id="action"></button>
       </div>
-      <div class="help">
-        <div><kbd>WASD</kbd> <span>or drag to ride</span></div>
-        <div><kbd>E</kbd> <span>Build</span></div>
-      </div>
+      <div class="help"><kbd>WASD</kbd> Ride <kbd>E</kbd> Build</div>
+      <button id="map" aria-expanded="false" aria-controls="atlas" title="Open village map · M">
+        <canvas id="mini" aria-hidden="true"></canvas
+        ><span
+          ><svg><use href="#i-map" /></svg>Map</span
+        >
+      </button>
       <div id="main-action">
         <button id="crew" class="command" aria-expanded="false" aria-controls="management">
           <svg><use href="#i-crew" /></svg>Workers
+        </button>
+        <button id="market" class="command" aria-expanded="false" aria-controls="management">
+          <svg><use href="#i-shop" /></svg>Market<span id="queue-dot" hidden></span>
         </button>
         <button id="army" class="command" aria-expanded="false" aria-controls="management">
           <svg><use href="#i-guard" /></svg>Barracks
@@ -216,17 +329,98 @@
           <h2 id="sheet-title"></h2>
           <button id="dismiss" aria-label="Close">×</button>
         </div>
-        <div id="options"></div>
-        <div id="ledger"></div>
+        <div class="sheet-body">
+          <div id="account" hidden>
+            <div class="balance"><span id="bank-label"></span><span id="pocket-label"></span></div>
+            <button id="withdraw" class="primary"></button>
+            <button id="deliver" class="secondary" hidden></button>
+            <div id="market-status"></div>
+          </div>
+          <div id="market-panel" hidden>
+            <div class="balance"><span id="customers"></span><span id="rate"></span></div>
+            <div id="line" aria-label="Waiting buyers and patience"></div>
+            <div id="line-status"></div>
+            <div class="row">
+              <button id="promote" class="secondary"></button>
+              <button id="visit-shop" class="primary">Trade helmets</button>
+            </div>
+            <div class="row" id="unload" hidden>
+              <button id="store-helmets" class="secondary"></button>
+              <button id="set-down" class="secondary">Set down here</button>
+            </div>
+            <div id="cargo-help" hidden></div>
+            <div id="fair-status"></div>
+          </div>
+          <div id="assignment" hidden>
+            <label for="new-road">New hires</label
+            ><select id="new-road"></select>
+          </div>
+          <div id="options"></div>
+          <div id="roster"></div>
+          <div id="ledger"></div>
+        </div>
+      </section>
+      <section id="atlas" hidden aria-labelledby="map-title">
+        <div class="sheet-header">
+          <h2 id="map-title">Village map</h2>
+          <span id="land-count"></span>
+          <button id="expand" aria-label="Larger map" aria-pressed="false">
+            <svg><use href="#i-expand" /></svg>
+          </button>
+          <button id="close-map" aria-label="Close map">×</button>
+        </div>
+        <div class="map-body">
+          <div class="chart">
+            <canvas
+              id="overview"
+              aria-label="Village, active enemies, patrols, workers and unclaimed forest. Drag to pan. Choose a location below for details."
+            ></canvas>
+            <div class="scale">
+              <button id="zoom-in" aria-label="Zoom in on map">+</button>
+              <button id="zoom-out" aria-label="Zoom out on map">−</button>
+              <button id="fit" aria-label="Show entire village">
+                <svg><use href="#i-compass" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="map-info">
+            <div class="legend">
+              <span class="hero">You</span><span class="workers">Collectors</span
+              ><span class="traders">Traders</span> <span class="friendly">Patrols</span
+              ><span class="danger">Raiders</span>
+            </div>
+            <div class="switcher">
+              <button id="grow">Grow</button><button id="routes">Roads</button
+              ><button id="places">Buildings</button><button id="move">Move</button>
+            </div>
+            <select id="location" aria-label="Choose location"></select>
+            <select id="slot" aria-label="Choose new position" hidden></select>
+            <p id="description"></p>
+            <div class="row">
+              <button id="ride" class="secondary">Ride here</button
+              ><button id="confirm" class="primary"></button>
+            </div>
+          </div>
+        </div>
       </section>
       <div id="threat" aria-label="Active roads and raiders"></div>
-      <div id="stash" hidden></div>
-      <button id="volley" aria-label="Arrow volley" title="Fire a volley at all nearby raiders · Space">
+
+      <button
+        id="cargo"
+        hidden
+        aria-controls="cargo-menu"
+        aria-expanded="false"
+        title="Manage helmets on your saddle"
+      >
         <span
-          ><svg><use href="#i-volley" /></svg><b id="cooldown"></b
-        ></span>
-        <kbd>Space</kbd>
+          ><svg><use href="#i-crate" /></svg><b id="cargo-count"></b></span
+        >Cargo
       </button>
+      <div id="cargo-menu" hidden>
+        <button class="primary" id="sell">Sell at market</button>
+        <button class="secondary" id="stow">Store helmets</button>
+        <button class="secondary" id="drop">Set down here</button>
+      </div>
       <div id="stick" hidden><i></i></div>
       <dialog id="menu">
         <div id="menu-title"></div>
@@ -234,25 +428,89 @@
         <p id="result" hidden></p>
         <div id="guide">
           <p>
-            Keep Alderwatch standing as long as you can. Each minute brings stronger raiders. They attack
-            faster at night. Dawn pays income, revives your patrols and repairs surviving defenses.
+            Each minute brings stronger enemies. Raids speed up at night. Dawn pays the treasury and heals
+            surviving defenders. If the keep falls, the raiders regroup and your village continues. Rebuild
+            ruins on site and recruit replacements for fallen troops.
           </p>
           <p>
-            Ride with WASD or the arrow keys, tap a destination or drag. Ride over helmets to stack them on
-            your saddle. Tap the helmet counter to trade your load and the depot stock for 5 gold each.
+            <b>Ride</b> by tapping the ground or dragging. Pinch to zoom. Your bow fires automatically. Tap a
+            bridge label to see its defenders. Red warns of a siege party. Tap the keep’s health bar or press
+            <b>H</b> to ride home.
           </p>
           <p>
-            Select a site or press E nearby to build. The Town Hall raises tower and saddle capacity. Clear
-            woods at the axe markers for more income, new tower sites and new attack roads.
+            <b>Trade</b> by riding over helmets, then tapping the helmet counter. You get priority over
+            traders as you approach the stall. Your horse delivers the gold to the chest. Tap
+            <b>Treasury → Withdraw</b> to fill your pocket.
           </p>
           <p>
-            Hire collectors and traders under Workers. Recruit patrols at the Barracks. Your bow and towers
-            target both ground and air. Press Space for a volley.
+            <b>Cargo → Store helmets</b> takes your load to a roadside store. <b>Set down here</b> leaves
+            helmets for collectors. Ride away and return to pick them up again.
           </p>
+          <p>
+            <b>Market</b> shows the price per helmet. Buyers pay more when the line is long. A shrinking bar
+            means someone may leave. Promote the market, extend the line or improve waiting time. Serve 10
+            buyers in a row to start a fair.
+          </p>
+          <p>
+            <b>Workers</b> collect helmets into roadside stores. Tap a store to load or unload. Traders haul
+            helmets to market and gold to the treasury. Use Workers, Market and Barracks to ride to each
+            building. Hire and reassign your crew there.
+          </p>
+          <p>
+            <b>Map</b> shows available land, extra roads and building positions. Use <b>Roads</b> to check
+            attackers and patrols by name. Tap a marker to build. Town Hall sets every improvement limit.
+            Upgrade it to unlock higher levels. Protect towers from the hammer-bearing siege raiders. Defenses
+            that survive until dawn recover health.
+          </p>
+          <p>On a keyboard use WASD or arrows to ride, E to interact, and M for the map.</p>
+          <details>
+            <summary>About Alderwatch</summary>
+            <p>
+              I wanted to play the tower defense game I saw in a KingShot ad. The game I tried felt different,
+              so I made Alderwatch, an independent browser game inspired by those ads and Thronefall.
+              <a
+                href="https://github.com/glebshkut/king-of-shots-ads-game#readme"
+                target="_blank"
+                rel="noopener"
+                >Read the story and FAQ</a
+              >.
+            </p>
+          </details>
         </div>
-        <button class="gold" id="resume">Resume</button>
+        <div class="menu-actions" id="menu-actions">
+          <button class="gold" id="resume" autofocus>Resume</button>
+          <button class="secondary" id="new-game">New game</button>
+        </div>
+        <div id="restart-prompt" hidden>
+          <p>
+            Start over on day 1 with a new map and 15 gold? This replaces your current village, upgrades,
+            workers and supplies. Your best day stays on record.
+          </p>
+          <div class="row">
+            <button id="cancel-new" class="secondary">Keep village</button>
+            <button id="confirm-new" class="primary">Start new game</button>
+          </div>
+        </div>
       </dialog>
-      <div id="loading">Alderwatch</div>
+      <div id="loading">
+        <div>
+          Alderwatch
+          <small id="load-status" role="status">Preparing the Twin Fords…</small>
+          <small id="retry" hidden
+            ><a href="./">Try again</a> ·
+            <a href="https://github.com/glebshkut/king-of-shots-ads-game#readme">Game guide</a></small
+          >
+          <noscript
+            ><small
+              >Enable JavaScript and WebGL 2 to ride between bridges, trade helmets for gold and defend a
+              growing village.
+              <a href="https://github.com/glebshkut/king-of-shots-ads-game#readme"
+                >Read about the game inspired by the KingShot ads</a
+              >.</small
+            ></noscript
+          >
+        </div>
+      </div>
     </main>
   </body>
 </html>

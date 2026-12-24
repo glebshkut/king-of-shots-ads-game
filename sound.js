@@ -6,8 +6,6 @@ const sounds = {
   start: [294, 220, 147],
   dawn: [440, 554, 659, 880],
   hit: [110, 61],
-  volley: [523, 784, 1046],
-  lost: [392, 330, 247, 147],
 };
 let context;
 export let enabled = true;

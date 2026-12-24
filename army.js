@@ -1,5 +1,6 @@
-import { crossings, riverX, districts, towers } from './map.js';
-import { distance } from './navigation.js';
+import { world, onsite, door } from './map.js';
+import { priceStep, relativeStrength, hallBonus, recordHire, nextHire, siegeDay } from './progression.js';
+import { distance, route } from './navigation.js';
 
 export const companies = [
   {
@@ -30,7 +31,7 @@ export const companies = [
     id: 'wing',
     name: 'Winged lancer',
     targets: 'Air & ground',
-    cost: 35,
+    cost: 40,
     hp: 30,
     damage: 3,
     range: 2.3,
@@ -41,45 +42,67 @@ export const companies = [
 ];
 const classes = Object.fromEntries(companies.map((c) => [c.id, c]));
 export const companySize = (state, id) => state.army.filter((w) => w.type === id).length;
-export const troopLimit = 8;
-export const unitCost = (state, kind) => kind.cost + 5 * Math.floor(companySize(state, kind.id) / 2);
+export const troopLimit = (state) =>
+  6 + state.levels.hall * 2 + Math.min(state.land.length * 2, 4 * state.levels.hall);
+export const unitCost = (state, kind) => priceStep(kind.cost, nextHire(state, kind.id));
+export const maxUnitHP = (unit) => classes[unit.type].hp;
 export const altitude = (actor) => (actor.type === 'wing' ? 2.27 : 0);
 
-function roads(levels) {
-  return [0, 1, ...districts.flatMap((d, j) => (levels[d.id] ? [j + 2] : []))];
-}
-
-function patrolPoint(lane, forward, offset) {
-  if (lane < 2) {
-    const z = crossings[lane];
-    return { x: riverX(z) + (forward ? 2.7 : -2.7), z: z + offset };
-  }
-  return lane === 2
-    ? { x: forward ? -19 : -12, z: 1.36 + offset }
-    : { x: 1.64 + offset, z: forward ? 15 : 8.7 };
-}
-
 export function deploy(state) {
-  const active = roads(state.levels);
-  const counts = { guard: 0, ranger: 0, wing: 0 };
+  const roads = [...world(state).roads.keys()];
+  const counts = new Map(),
+    positions = new Map();
   for (const u of state.army) {
-    const i = counts[u.type]++;
-    const shift = u.type === 'wing' ? 2 : 0;
-    const lane = active[(i + shift) % active.length];
+    if (u.assignment != null && world(state).roads.has(u.assignment)) {
+      const key = u.type + '/' + u.assignment;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+  }
+  for (const u of state.army) {
+    const load = (lane) => counts.get(u.type + '/' + lane) || 0;
+    let lane = u.assignment;
+    if (!world(state).roads.has(lane)) {
+      lane = roads.reduce((best, id) => (load(id) < load(best) ? id : best), roads[0]);
+      counts.set(u.type + '/' + lane, load(lane) + 1);
+    }
     if (lane !== u.lane) {
       u.lane = lane;
       u.forward = false;
       u.travelling = true;
+      u.path = null;
     }
-    u.offset = (((Math.floor(i / active.length) + (u.type === 'guard' ? 0 : 1)) % 3) - 1) * 0.69;
+    const position = positions.get(lane) || 0;
+    positions.set(lane, position + 1);
+    u.offset = (((position + 1) % 3) - 1) * 0.57;
   }
 }
+export function post(state, unit, lane) {
+  if (!onsite(state, 'army') || !state.army.includes(unit)) return false;
+  if (lane !== null && !world(state).roads.has(lane)) return false;
+  unit.assignment = lane;
+  deploy(state);
+  return true;
+}
 
-export function enlist(state, kind) {
+export function enlist(state, kind, lane = null) {
+  if (!onsite(state, 'army')) return false;
+  if (lane !== null && !world(state).roads.has(lane)) return false;
+  kind = classes[kind?.id];
+  if (!kind) return false;
   const cost = unitCost(state, kind);
-  if (state.coins < cost || companySize(state, kind.id) >= troopLimit) return false;
+  if (state.coins < cost || companySize(state, kind.id) >= troopLimit(state)) return false;
   state.coins -= cost;
-  state.army.push({ x: 1.3, z: -2.04, type: kind.id, hp: kind.hp, timer: 0, angle: 0, hit: 0 });
+  recordHire(state, kind.id);
+  state.army.push({
+    ...door(world(state).byId.get('army')),
+    type: kind.id,
+    hp: kind.hp,
+    timer: 0,
+    angle: 0,
+    hit: 0,
+    assignment: lane,
+    efficiency: relativeStrength(companySize(state, kind.id)),
+  });
   deploy(state);
   return true;
 }
@@ -96,7 +119,7 @@ function approach(actor, target, step) {
   }
 }
 
-export function patrol(state, dt, events) {
+export function patrol(state, dt, events, blocks) {
   for (const u of state.army) {
     if (u.hp <= 0) continue;
     const spec = classes[u.type];
@@ -105,7 +128,12 @@ export function patrol(state, dt, events) {
     let nearest = null;
     let reach = spec.range + 1.91;
     for (const foe of state.enemies) {
-      if (foe.hp <= 0 || (u.type === 'guard' && altitude(foe)) || (u.type === 'ranger' && !altitude(foe)))
+      if (
+        foe.hp <= 0 ||
+        foe.approaching ||
+        (u.type === 'guard' && altitude(foe)) ||
+        (u.type === 'ranger' && !altitude(foe))
+      )
         continue;
       // Foot soldiers intercept enemies on their road. Flyers can change lanes.
       if (!altitude(u) && foe.lane !== u.lane) continue;
@@ -120,20 +148,22 @@ export function patrol(state, dt, events) {
       u.angle = Math.atan2(u.z - nearest.z, nearest.x - u.x);
       if (u.timer <= 0) {
         u.timer = spec.delay;
-        nearest.hp -= spec.damage;
+        nearest.hp -= spec.damage * (1 + 0.18 * hallBonus(state.levels.hall)) * (u.efficiency ?? 1);
         nearest.hit = 0.14;
         events.push({ type: u.type === 'ranger' ? 'shot' : 'strike', source: u, target: nearest });
       }
       continue;
     }
-    const goal = patrolPoint(u.lane, u.forward, u.offset);
+    const road = world(state).roads.get(u.lane);
+    const post = u.forward ? road.far : road.near;
+    const vertical = road.plot && road.edge.dj;
+    const goal = { x: post.x + (vertical ? u.offset : 0), z: post.z + (vertical ? 0 : u.offset) };
     if (u.travelling && !altitude(u)) {
-      // Take the village road to the near end before crossing a bridge.
-      const staging =
-        u.lane < 2 ? { x: 6.78, z: goal.z } : u.lane === 2 ? { x: -9, z: 1.22 } : { x: 1.42, z: 7.95 };
-      if (distance(u, staging) < 0.29) u.travelling = false;
+      u.path ??= route(u, road.near, blocks);
+      if (!u.path.length) u.travelling = false;
       else {
-        approach(u, staging, dt * spec.speed);
+        approach(u, u.path[0], dt * spec.speed * 1.45);
+        if (distance(u, u.path[0]) < 0.18) u.path.shift();
         continue;
       }
     }
@@ -163,7 +193,7 @@ export function engage(state, enemy, dt, events) {
   enemy.angle = Math.atan2(enemy.z - victim.z, victim.x - enemy.x);
   enemy.attack -= dt;
   if (enemy.attack <= 0) {
-    const damage = (enemy.brute ? 10 : ranged ? 7 : 4) + Math.floor(state.day * 0.75);
+    const damage = (enemy.brute ? 9 : ranged ? 6 : 3) + Math.floor(siegeDay(state) * 0.65);
     victim.hp = Math.max(0, victim.hp - damage);
     victim.hit = 0.171;
     enemy.attack = 1.14;
@@ -173,14 +203,14 @@ export function engage(state, enemy, dt, events) {
   return true;
 }
 
+export function removeFallen(state) {
+  const survivors = state.army.filter((u) => u.hp > 0);
+  if (survivors.length === state.army.length) return;
+  state.casualties = (state.casualties || 0) + state.army.length - survivors.length;
+  state.army = survivors;
+  deploy(state);
+}
 export function reinforce(state) {
-  for (const unit of state.army) {
-    if (!unit.hp) {
-      const post = towers[unit.lane];
-      unit.x = post.door[0];
-      unit.z = post.door[1];
-      unit.travelling = true;
-    }
-    unit.hp = classes[unit.type].hp;
-  }
+  removeFallen(state);
+  for (const unit of state.army) unit.hp = maxUnitHP(unit);
 }

@@ -157,7 +157,28 @@ function keep(parent, m, glass, level) {
   if (level >= 4) pennant(parent, m, 1.53, h + 1.72, -1.24, 0.7);
 }
 
-function market(m) {
+function market(m, root) {
+  // The merchant's board lights up when an advertising campaign is running.
+  const board = group(root, -1.94, 0, -0.73, -root.rotation.y + 0.19);
+  const frame = new Model();
+  for (const s of [-1, 1]) {
+    frame.box(p.timber, s * 0.54, 0.902, 0, 0.102, 1.82, 0.16);
+    frame.facet(p.gold, s * 0.54, 1.85, 0, 0.122, 0.13, 0.115);
+  }
+  frame.box(p.oak, 0, 1.28, 0, 1.56, 1.02, 0.135);
+  frame.box(p.teal, 0, 1.28, 0.08, 1.439, 0.88, 0.04);
+  for (const s of [-1, 1]) frame.box(p.gold, 0, 1.28 + s * 0.459, 0.11, 1.49, 0.047, 0.03);
+  frame.mesh(board);
+  const sign = new Model();
+  sign.round(0xffdb6f, 0, 1.3, 0.128, 0.078, 0.692, 3.51, 7, 0, -1.08);
+  sign.round(0xfff3bc, 0.325, 1.471, 0.136, 0.302, 0.074, 1, 9, 0, -1.08);
+  sign.box(0xffd265, -0.113, 1.127, 0.147, 0.114, 0.354, 0.11, 0, 0.21);
+  sign.mesh(board, { lit: false });
+  const ad = new Model();
+  ad.box(0xd22533, 0, 1.275, 0.114, 1.423, 0.858, 0.034);
+  for (let j = 0; j < 5; j++)
+    ad.facet(0xffd745, Math.sin(j * 1.53) * 0.74, 1.97 + 0.15 * Math.sin(j * 2.64), 0, 0.089, 0.174, 0.084);
+  root.userData.ad = ad.mesh(board, { lit: false });
   m.box(p.timber, 0, 0.15, 0, 2.56, 0.26, 1.76);
   for (const x of [-1.1, 1.1]) {
     for (const z of [-0.64, 0.64]) m.box(p.timber, x, 1.03, z, 0.121, 1.9, 0.12);
@@ -315,11 +336,158 @@ export function helmet(m, x, y, z, s = 1) {
   m.facet(red, x, y + 0.56 * s, z - 0.042 * s, 0.083 * s, 0.12 * s, 0.237 * s);
 }
 
+function store(root, m, treasury) {
+  const timber = treasury ? 0x743529 : p.timber;
+  const trim = treasury ? 0xffc642 : p.iron;
+  m.box(p.stone, 0, 0.073, 0, 2.07, 0.146, 1.47);
+  m.box(timber, 0, 0.32, 0, 1.66, 0.54, 0.96);
+  m.box(0x48232a, 0, 0.599, 0, 1.59, 0.034, 0.93);
+  for (const sign of [-1, 1]) {
+    m.box(p.plank, 0, 0.45, sign * 0.464, 1.65, 0.39, 0.084);
+    m.box(trim, 0, 0.68, sign * 0.48, 1.76, 0.096, 0.12);
+    m.box(trim, sign * 0.66, 0.41, 0, 0.121, 0.66, 1.082);
+    m.box(trim, sign * 0.82, 0.68, 0, 0.082, 0.096, 1);
+    m.box(timber, sign * 0.816, 0.44, 0, 0.071, 0.37, 1);
+  }
+  if (treasury) {
+    const lid = group(root, 0, 0.7, -0.42);
+    lid.rotation.x = 1.24;
+    const top = new Model();
+    top.box(timber, 0, 0, -0.479, 1.65, 0.16, 0.963);
+    for (const sign of [-1, 1]) {
+      top.box(trim, sign * 0.66, 0, -0.47, 0.127, 0.23, 1.011);
+      top.box(trim, 0, 0, -0.47 + sign * 0.47, 1.74, 0.21, 0.093);
+    }
+    top.mesh(lid);
+    m.box(trim, 0, 0.459, 0.566, 0.32, 0.316, 0.09);
+    m.round(p.oak, 0, 0.472, 0.625, 0.072, 0.04, 1, 7, 0, 0, Math.PI / 2);
+    m.round(0xffd036, 0, 1.19, -0.46, 0.32, 0.094, 1, 11, 0, 0, Math.PI / 2);
+    m.box(0xffefa3, 0, 1.19, -0.397, 0.229, 0.229, 0.044, 0, Math.PI / 4);
+  } else {
+    for (const sign of [-1, 1]) m.box(p.oak, sign * 0.71, 0.42, 0.528, 0.129, 0.71, 0.087, 0, -sign * 0.81);
+    helmet(m, 0, 0.245, 0.632, 0.72);
+    m.box(p.oak, -0.78, 0.82, -0.41, 0.092, 1.61, 0.09);
+    m.box(p.teal, -0.49, 1.35, -0.41, 0.6, 0.437, 0.071);
+    m.box(p.cream, -0.47, 1.36, -0.37, 0.17, 0.17, 0.04, 0, Math.PI / 4);
+  }
+  const piles = [];
+  for (let i = -1; i <= 1; i++) {
+    const stack = new Model();
+    if (treasury) {
+      for (let j = 0; j < 5; j++) {
+        stack.round(0xc37a18, 0, j * 0.117 + 0.055, 0, 0.278, 0.119, 1, 10);
+        stack.round(0xffda3f, 0, j * 0.117 + 0.096, 0, 0.293, 0.082, 1, 10);
+      }
+    } else {
+      helmet(stack, 0, 0, 0, 0.74);
+      helmet(stack, 0, 0.295, 0, 0.74);
+    }
+    const mesh = stack.mesh(root);
+    mesh.position.set(0.497 * i, 0.642, 0.09);
+    piles.push(mesh);
+  }
+  root.userData.piles = piles;
+}
+
+function workshop(parent, m, glass) {
+  // The lodge has a teal gable, a timber frame and a loaded handcart.
+  m.box(p.stone, 0, 0.19, -0.12, 2.36, 0.38, 1.92);
+  m.box(p.wall, 0, 0.94, -0.12, 2.22, 1.34, 1.8);
+  for (const side of [-1, 1]) {
+    for (const x of [-1.06, -0.39, 0.39, 1.06])
+      m.box(p.timber, x, 0.95, -0.12 + side * 0.9, 0.113, 1.45, 0.117);
+    m.box(p.timber, 0, 1.53, -0.12 + side * 0.9, 2.32, 0.19, 0.14);
+    for (const x of [-0.725, 0.725]) {
+      glass.box(0xffffff, x, 1, 0.8, 0.37, 0.54, 0.11);
+      m.box(p.oak, x, 1, 0.86, 0.045, 0.55, 0.045);
+      m.box(p.timber, x, 0.696, 0.85, 0.55, 0.09, 0.17);
+    }
+    glass.box(0xffffff, side * 1.13, 1.03, -0.29, 0.09, 0.44, 0.52);
+    m.box(p.timber, side * 1.13, 1, -0.29, 0.12, 0.06, 0.52);
+  }
+  m.box(p.oak, 0, 0.67, 0.83, 0.71, 1.2, 0.13);
+  for (let j = -1; j <= 1; j++) m.box(p.plank, j * 0.19, 0.67, 0.906, 0.17, 1.11, 0.085);
+  m.box(p.stone, 0, 0.123, 0.93, 0.94, 0.24, 0.43);
+  roof(m, 0, 1.72, -0.12, 2.79, 2.23, 1.03, p.teal);
+  m.box(p.trim, 0.7, 2.26, -0.7, 0.31, 1.55, 0.33);
+  m.box(p.wall, 0.7, 3.07, -0.7, 0.39, 0.18, 0.4);
+  m.round(p.timber, 0, 1.88, 0.96, 0.46, 0.138, 1, 8, 0, 0, Math.PI / 2);
+  m.round(p.teal, 0, 1.88, 1.04, 0.39, 0.06, 1, 8, 0, 0, Math.PI / 2);
+  m.box(p.cream, -0.04, 1.85, 1.086, 0.084, 0.49, 0.06, 0, -0.57);
+  m.box(p.gold, 0.072, 2.036, 1.094, 0.39, 0.157, 0.093, 0, -0.57);
+  for (const x of [-1.45, -0.61]) {
+    m.round(p.oak, x, 0.29, 1.21, 0.328, 0.087, 1, 10, 0, Math.PI / 2);
+    m.round(p.plank, x, 0.29, 1.21, 0.139, 0.15, 1, 9, 0, Math.PI / 2);
+    m.box(p.timber, x + 0.045, 0.45, 1.29, 0.079, 0.075, 1.49);
+  }
+  m.box(p.plank, -1.03, 0.48, 1.24, 0.76, 0.39, 0.98);
+  for (const z of [0.86, 1.19, 1.52]) helmet(m, -1.01, 0.623, z, 0.65);
+  fire(parent, m, 1.16, 1.13, 1.18);
+}
+function barracks(parent, m, glass) {
+  // A fortified hall with paired banners and a shield over the gate.
+  m.box(p.trim, 0, 0.19, -0.16, 2.92, 0.38, 2);
+  m.box(p.stone, 0, 1.08, -0.16, 2.62, 1.76, 1.82);
+  m.box(p.slate, 0, 1.89, -0.16, 2.92, 0.25, 2.04);
+  m.box(p.roof, 0, 2.1, -0.16, 2.49, 0.33, 1.68);
+  roof(m, 0, 2.19, -0.16, 2.64, 1.81, 0.77, 0x345381);
+  m.box(p.oak, 0, 0.76, 0.8, 1.18, 1.48, 0.19);
+  for (let i = -2; i <= 2; i++) m.box(p.timber, i * 0.194, 0.76, 0.92, 0.167, 1.38, 0.1);
+  for (const y of [0.26, 1.12]) m.box(p.iron, 0, y, 0.98, 1, 0.1, 0.11);
+  for (const s of [-1, 1]) {
+    turret(parent, m, glass, s * 1.18, 0.551, 0.452, 2.04, false);
+    pennant(parent, m, s * 1.18, 2.17, 0.551, 0.78);
+    m.box(0xb43535, s * 1.17, 1.49, 1.038, 0.46, 0.81, 0.082);
+    m.box(p.gold, s * 1.17, 1.411, 1.09, 0.18, 0.18, 0.055, 0, 0.785);
+    m.box(p.gold, s * 1.17, 1.088, 1.07, 0.45, 0.078, 0.09);
+    m.box(p.timber, s * 1.34, 1.03, -0.43, 0.095, 1.68, 0.14);
+    glass.box(0xffffff, s * 1.34, 1.13, -0.74, 0.075, 0.48, 0.2);
+  }
+  m.round(p.gold, 0, 1.89, 1.012, 0.47, 0.12, 1, 6, 0, 0, Math.PI / 2);
+  m.round(p.slate, 0, 1.89, 1.091, 0.375, 0.067, 1, 6, 0, 0, Math.PI / 2);
+  m.box(p.cream, 0, 1.89, 1.135, 0.12, 0.51, 0.042);
+  m.box(p.cream, 0, 1.965, 1.14, 0.39, 0.1, 0.042);
+  for (let j = 0; j < 3; j++) {
+    const x = -1.39 + j * 0.26;
+    m.round(p.oak, x, 0.724, 1.54, 0.044, 1.46, 1, 6);
+    m.facet(0xd4e1e7, x, 1.51, 1.54, 0.089, 0.235, 0.081);
+  }
+  m.box(p.timber, -1.12, 0.42, 1.54, 0.92, 0.76, 0.29);
+  fire(parent, m, 1.37, 1.36, 1.09);
+}
+function ruins(m) {
+  const random = randomStream(74);
+  m.round(0x6e5142, 0, 0.065, 0, 1.62, 0.099, 1, 10);
+  for (let i = 0; i < 29; i++) {
+    const a = random() * Math.PI * 2,
+      d = random() * 1.38;
+    m.lump(
+      [p.iron, p.trim, p.stone, 0x5e4845][i % 4],
+      d * Math.sin(a),
+      0.19,
+      d * Math.cos(a),
+      0.18 + random() * 0.24,
+      0.16 + random() * 0.37,
+      0.28,
+      a
+    );
+  }
+  for (const side of [-1, 1]) {
+    m.box(p.oak, 0.27 * side, 0.44, 0.23 * side, 2.42, 0.235, 0.241, 0.63 * side, -0.18 * side);
+    m.box(0x49352f, side, 0.36, -1, 0.195, 0.83, 0.199, 0, 0.27);
+    m.facet(0xff9c38, 0.8 * side, 0.31, 0.61, 0.15, 0.23, 0.11);
+  }
+}
+
 export function building(parent, site, level) {
   const m = new Model(),
     glass = new Model();
   const root = group(parent, site.x, 0, site.z, site.yaw);
-  if (site.id === 'market') market(m);
+  if (site.workplace && !level) ruins(m);
+  else if (site.id === 'crew') workshop(root, m, glass);
+  else if (site.id === 'army') barracks(root, m, glass);
+  else if (site.id === 'market') market(m, root);
+  else if (site.service) store(root, m, site.id === 'treasury');
   else if (!level) foundation(m, site.id);
   else if (site.id === 'hall') keep(root, m, glass, level);
   else if (site.id === 'mill') windmill(root, m, glass, level);
@@ -327,9 +495,9 @@ export function building(parent, site, level) {
   else if (site.id === 'walls') gate(root, m, level);
   else if (site.id === 'house') house(m, glass, 0, 0, 0.93, level);
   else tower(root, m, glass, level);
-  if (level || site.id === 'market') {
+  if (level || site.service) {
     if (site.id !== 'walls') spot(root, 0, 0, site.r * 3.33, site.r * 2.87);
-    if (site.id !== 'hall') spot(root, 0, 1.2, 4.7, 4.7, lantern, 0.064);
+    if (site.id !== 'hall' && (!site.workplace || level)) spot(root, 0, 1.2, 4.7, 4.7, lantern, 0.064);
   }
   m.mesh(root);
   if (glass.vertices.length) glass.mesh(root, { material: windows, shadow: false });

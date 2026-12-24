@@ -1,95 +1,235 @@
-import { routes, districts, sites, towers, limit, visible, riverX, crossings } from './map.js';
-import { clamp, distance } from './navigation.js';
-import { bagSize } from './economy.js';
-import { patrol, engage, reinforce, deploy } from './army.js';
+import { world, invalidate, sites, limit, riverX, crossings, roadPoint, atSite, rebuildCost } from './map.js';
+import { distance, obstacles, unstick } from './navigation.js';
+import { bagSize, payIncome, tickMarket, capacity } from './economy.js';
+import { gain, priceStep, hallBonus, workplaceHP, buildingHP, operational, siegeDay } from './progression.js';
+import { bazaar, shoppers } from './market.js';
+import { patrol, engage, reinforce, deploy, removeFallen } from './army.js';
 
 export const cycle = 60;
 export const daylight = 36;
-export const price = (site, level) => site.cost * (site.id === 'hall' ? level : level + 1);
-export const maxHP = (levels) => 100 + 45 * (levels.hall - 1);
-export const gateHP = (levels) => levels.walls * 65;
-export const towerHP = (level) => (level ? 36 + level * 24 : 0);
-export const income = (levels) => 5 * levels.hall + 10 * levels.mill + 15 * (levels.west + levels.grove);
-export const openRoads = (levels) => 2 + levels.west + levels.grove;
+export const price = (site, level = 0) =>
+  site.clearing ? site.cost : priceStep(site.cost, site.id === 'hall' ? level - 1 : level);
+export const maxHP = (levels) => 100 + Math.round(45 * hallBonus(levels.hall));
+export const gateHP = (levels) => Math.round(gain(levels.walls) * 65);
+export const towerHP = (level) => (level ? 36 + Math.round(gain(level) * 24) : 0);
+export const income = (state) =>
+  Math.round(5 + 5 * hallBonus(state.levels.hall) + 10 * gain(state.levels.mill)) + world(state).rent;
+export const openRoads = (state) => world(state).roads.size;
 const key = 'alderwatch-twin-fords-v1';
 const oldKey = 'alderwatch-helmet-run';
 const keep = sites.find((s) => s.id === 'hall'),
   gate = sites.find((s) => s.id === 'walls');
 
-function fresh() {
-  return {
-    version: 2,
+export function fresh() {
+  const state = {
+    version: 5,
+    seed: Math.floor(Math.random() * 0x100000000),
+    structureHP: { mill: 0, range: 0 },
+    facilities: { ...buildingHP },
+    repairs: {},
+    hires: {},
+    casualties: 0,
+    breaches: 0,
+    relief: 0,
     coins: 15,
+    treasury: 0,
     helmets: 0,
-    levels: {
-      hall: 1,
-      north: 0,
-      south: 0,
-      range: 0,
-      mill: 0,
-      walls: 0,
-      west: 0,
-      grove: 0,
-      orchard: 0,
-      lookout: 0,
-    },
+    ranks: { vault: 1, pocket: 1, exchange: 1, depot: 1, line: 1, shade: 1 },
+    market: bazaar(),
+    sold: 0,
+    marketTime: 0,
+    stores: { 0: 0, 1: 0 },
+    levels: { hall: 1, north: 0, south: 0, range: 0, mill: 0, walls: 0 },
+    land: [],
+    layout: {},
     day: 1,
     clock: 0,
     phase: 'day',
     hp: 100,
     gate: 0,
-    cooldown: 0,
     fired: 0,
-    player: { x: 0, z: 1, angle: -0.491, pace: 0, y: 0 },
+    player: { x: 0, z: 1, angle: -0.491, pace: 0, y: 0, gold: 0 },
     enemies: [],
     drops: [
-      { id: 1, x: 2.08, z: 0.87, value: 1 },
-      { id: 2, x: 3.79, z: 1.63, value: 1 },
+      { id: 1, x: 2.08, z: 0.87, value: 1, lane: 0 },
+      { id: 2, x: 3.79, z: 1.63, value: 1, lane: 1 },
     ],
     sent: 0,
     bridge: 0,
     next: 1.3,
+    siegeIn: 23,
+    siegeLane: 0,
     ids: 2,
     army: [],
     workers: [],
     training: { collector: 1, trader: 1 },
-    stock: 0,
-    towerHealth: { north: 0, south: 0, orchard: 0, lookout: 0 },
+    towerHealth: { north: 0, south: 0 },
     best: 1,
-    roadTimers: { west: 8, grove: 8 },
+    roadTimers: {},
+    kills: 0,
   };
+  return state;
+}
+
+function grow(state, plot) {
+  const { i, j, di, dj, from, raid, id } = plot;
+  const inbound = state.enemies.filter((e) => e.step < 0).map((e) => [e, roadPoint(state, e.lane, e.step)]);
+  state.land.push({ i, j, di, dj, from: from ?? null, raid, rent: plot.rent });
+  if (raid) {
+    state.roadTimers[id] = 9;
+    state.stores[id] = 0;
+  }
+  invalidate(state);
+  const tower = world(state).built.get(id).towerId;
+  // Reconnect marching groups to their old waypoint, even if the outer
+  // entrance changed direction. Never move an existing enemy back to spawn.
+  for (const [e, [x, z]] of inbound) {
+    const path = world(state).roads.get(e.lane).approach;
+    const index = path.findIndex((p) => p[0] === x && p[1] === z);
+    if (index !== 0) e.approaching = false;
+    e.step = index < 0 ? -1 : index - path.length;
+  }
+  state.levels[tower] = 0;
+  state.towerHealth[tower] = 0;
+  deploy(state);
+  for (const u of state.army) {
+    u.travelling = true;
+    u.path = null;
+  }
+}
+
+function prepareVillage(state) {
+  if (state.version < 5) {
+    for (const plot of state.land) plot.rent ??= plot.raid ? 15 : 10;
+    delete state.cooldown;
+  }
+  state.version = 5;
+  state.siegeIn ??= 23;
+  state.siegeLane ??= 0;
+  state.breaches ??= 0;
+  state.relief ??= 0;
+  state.casualties ??= 0;
+  state.facilities ??= Object.fromEntries(Object.keys(buildingHP).map((id) => [id, workplaceHP(state, id)]));
+  state.repairs ??= {};
+  state.hires ??= {};
+  state.structureHP ??= { mill: towerHP(state.levels.mill), range: towerHP(state.levels.range) };
+  for (const unit of state.army)
+    state.hires[unit.type] ??= state.army.filter((u) => u.type === unit.type).length;
+  removeFallen(state);
+  state.best = Math.max(state.best || 1, state.day);
+  state.hp = Math.min(state.hp, maxHP(state.levels));
+  state.gate = Math.min(state.gate, gateHP(state.levels));
+  for (const id of Object.keys(state.towerHealth))
+    state.towerHealth[id] = Math.min(state.towerHealth[id], towerHP(state.levels[id]));
+  if (state.phase === 'lost' || state.hp <= 0) recover(state);
+  // Preserve every coin and helmet if a previous save used larger increments.
+  for (const [name, amount] of [
+    ['vault', state.treasury + state.player.gold + state.workers.reduce((n, w) => n + w.gold, 0)],
+    ['depot', Math.max(...Object.values(state.stores))],
+    ['pocket', state.coins],
+  ]) {
+    while (capacity(state, name) < amount) state.ranks[name]++;
+  }
+  return state;
 }
 
 export function load() {
-  const state = fresh();
   try {
     const data = JSON.parse(localStorage.getItem(key)) || JSON.parse(localStorage.getItem(oldKey));
-    if (!data?.levels) return state;
-    if (data.version === 2) return { ...state, ...data };
-    for (const site of sites) {
-      if (site.id === 'market') continue;
-      state.levels[site.id] = clamp(
-        Number(data.levels[site.id]) || 0,
-        site.id === 'hall' ? 1 : 0,
-        limit(state.levels, site)
-      );
+    if (!data?.levels) return fresh();
+    if (data.version === 4 || data.version === 5) return prepareVillage(data);
+    if (data.version === 3) {
+      data.version = 4;
+      data.ranks.line = data.ranks.shade = 1;
+      data.market = bazaar();
+      return prepareVillage(data);
     }
-    state.coins = Math.max(0, Number(data.coins) || 0) + (data.day ? 0 : 15);
-    state.helmets = Math.min(bagSize(state.levels), Number(data.helmets) || 0);
-    state.stock = Math.max(0, data.helmets - state.helmets) || 0;
-    state.hp = data.hp ?? maxHP(state.levels);
-    state.gate = data.gate ?? gateHP(state.levels);
-    if (data.player) Object.assign(state.player, data.player);
-    state.day = state.best = data.day || 1;
-    if (['day', 'night', 'lost'].includes(data.phase)) state.phase = data.phase;
-    if (state.phase === 'night') state.clock = daylight;
-    state.enemies = (data.enemies || []).map((e) => ({ ...e, type: e.brute ? 'brute' : 'raider' }));
-    if (data.drops) state.drops = data.drops.map((d) => ({ ...d, id: ++state.ids, value: d.value || 1 }));
-    for (const site of towers) state.towerHealth[site.id] = towerHP(state.levels[site.id]);
+    // Old saves used a single wallet and a single helmet pile. Grow the
+    // starting stores as needed rather than discarding surplus supplies.
+    const state = fresh();
+    if (data.version === 2) {
+      for (const field of [
+        'day',
+        'best',
+        'clock',
+        'hp',
+        'gate',
+        'training',
+        'fired',
+        'next',
+        'sent',
+        'bridge',
+        'ids',
+        'phase',
+      ]) {
+        if (data[field] != null) state[field] = data[field];
+      }
+    } else {
+      state.day = state.best = data.day || 1;
+      state.phase = ['lost', 'night'].includes(data.phase) ? data.phase : 'day';
+      if (state.phase === 'night') state.clock = daylight;
+      state.hp = data.hp ?? 100;
+      state.gate = data.gate || 0;
+    }
+    Object.assign(state.player, data.player);
+    for (const id of ['west', 'grove']) {
+      if (data.levels[id]) grow(state, { ...world(state).frontier.get(id), raid: true, rent: 15 });
+    }
+    for (const site of world(state).buildings) {
+      if (site.service) continue;
+      // Earlier villages could already have upgrades beyond the new hall cap.
+      // Keep those levels and require the hall to catch up before the next one.
+      const level = Math.max(site.id === 'hall' ? 1 : 0, Number(data.levels[site.id]) || 0);
+      state.levels[site.id] = level;
+      if (site.tower) state.towerHealth[site.id] = data.towerHealth?.[site.id] ?? towerHP(level);
+    }
+    invalidate(state);
+    const money = Math.max(0, Number(data.coins) || 0) + (data.version !== 2 && !data.day ? 15 : 0);
+    state.coins = Math.min(40, money);
+    state.treasury = money - state.coins;
+    state.ranks.vault = Math.max(1, Math.ceil(state.treasury / 100));
+    const helmets = Math.max(0, Number(data.helmets) || 0);
+    state.helmets = Math.min(bagSize(state.levels), helmets);
+    const stock = (Number(data.stock) || 0) + helmets - state.helmets;
+    state.stores[0] = Math.ceil(stock / 2);
+    state.stores[1] = stock - state.stores[0];
+    state.ranks.depot = Math.max(1, Math.ceil(state.stores[0] / 10));
+    state.workers = (data.workers || []).map((w) => ({
+      ...w,
+      path: [],
+      targetId: null,
+      assignment: null,
+      wait: 0,
+      gold: 0,
+      lane: null,
+    }));
+    state.army = (data.army || []).map((u) => ({ ...u, lane: null, assignment: null }));
+    deploy(state);
+    state.enemies = (data.enemies || [])
+      .map((e) => {
+        const lane = [0, 1, 'west', 'grove'][e.lane] ?? 0;
+        return {
+          ...e,
+          lane,
+          step: typeof lane === 'string' ? 1 : e.step || 1,
+          type: e.type || (e.brute ? 'brute' : 'raider'),
+        };
+      })
+      .filter((e) => world(state).roads.has(e.lane));
+    state.drops = (data.drops || []).map((d) => ({
+      ...d,
+      id: ++state.ids,
+      value: d.value || 1,
+      lane: d.z < 0 ? 0 : 1,
+    }));
+    state.structureHP = { mill: towerHP(state.levels.mill), range: towerHP(state.levels.range) };
+    state.facilities = Object.fromEntries(Object.keys(buildingHP).map((id) => [id, workplaceHP(state, id)]));
+    const blocks = obstacles(state);
+    for (const actor of [state.player, ...state.drops, ...state.workers]) unstick(actor, blocks);
+    return prepareVillage(state);
   } catch {
-    // Browser storage may be disabled.
+    return fresh();
   }
-  return state;
 }
 
 export function save(state) {
@@ -101,56 +241,72 @@ export function save(state) {
   }
 }
 
-export function replay(state) {
-  const next = fresh();
-  const { coins, helmets, levels, workers, training, stock, best, army } = state;
-  for (const site of towers) next.towerHealth[site.id] = towerHP(levels[site.id]);
-  Object.assign(state, next, {
-    coins,
-    helmets,
-    levels,
-    workers,
-    training,
-    stock,
-    best,
-    army,
-    hp: maxHP(levels),
-    gate: gateHP(levels),
-    drops: [],
+export function recover(state) {
+  state.enemies = [];
+  state.breaches = (state.breaches || 0) + 1;
+  state.relief = Math.max(0, state.day - Math.floor(siegeDay(state) * 0.45));
+  state.next = 5;
+  state.siegeIn = 26;
+  if (state.phase === 'lost') state.phase = state.clock >= daylight ? 'night' : 'day';
+  state.hp = maxHP(state.levels);
+  state.gate = gateHP(state.levels);
+  const roads = Object.keys(state.roadTimers);
+  roads.forEach((id, index) => {
+    state.roadTimers[id] = 9 + index * (6.1 / roads.length + 0.31);
   });
-  reinforce(state);
-  for (const worker of workers) {
-    worker.path = [];
-    worker.targetId = null;
-  }
 }
 
-export function recruit(units, levels) {
+export function rebuild(state, requested) {
+  const site = world(state).byId.get(requested?.id);
+  if (!site?.workplace || operational(state, site.id) || !atSite(state, site)) return false;
+  const cost = rebuildCost(state, site);
+  if (state.coins < cost) return false;
+  state.coins -= cost;
+  state.repairs[site.id] = (state.repairs[site.id] || 0) + 1;
+  state.facilities[site.id] = workplaceHP(state, site.id);
+  invalidate(state);
+  return true;
+}
+
+export function newGame(state) {
+  const next = fresh();
+  next.best = Math.max(state.best || 1, state.day || 1);
+  for (const key of Object.keys(state)) delete state[key];
+  Object.assign(state, next);
+  invalidate(state);
+}
+
+export function recruit(units, state) {
+  const { levels } = state;
   const timers = new Map(units.map((unit) => [unit.id, unit.timer]));
   units.length = 0;
-  for (const site of towers) {
+  for (const site of world(state).towers) {
     const id = site.id,
       level = levels[id];
-    if (!level || !visible(levels, site)) continue;
+    if (!level) continue;
     units.push({
       id,
       x: site.x,
       z: site.z,
-      height: 2.38 + level * 0.37,
-      range: 5.9 + level * 0.23,
-      damage: 1 + level,
+      height: 2.38 + Math.min(level, 8) * 0.37,
+      range: 5.9 + Math.min(level, 12) * 0.23,
+      damage: 1 + gain(level) + hallBonus(levels.hall) * 0.45,
       cooldown: Math.max(0.53, 1 - level * 0.064),
       timer: timers.get(id) ?? 0.25,
     });
   }
-  for (let i = 0; i < levels.range; i++) {
+  for (let i = 0; i < Math.min(5, levels.range); i++) {
     const side = i % 2 ? -1 : 1;
+    const camp = world(state).byId.get('range');
     units.push({
       id: 'archer',
-      x: 3.15 - 0.8 * Math.floor(i / 2),
-      z: 0.81 + side * (1.24 + 0.28 * Math.floor(i / 2)),
+      x: camp.slot === 'range' ? 3.15 - 0.8 * Math.floor(i / 2) : camp.x + side * 1.5,
+      z:
+        camp.slot === 'range'
+          ? 0.81 + side * (1.24 + 0.28 * Math.floor(i / 2))
+          : camp.z + Math.floor(i / 2) - 0.7,
       range: 6.11,
-      damage: 2,
+      damage: 2 + hallBonus(levels.hall) * 0.36 + gain(levels.range - 5) * 0.56,
       cooldown: 0.87,
       timer: timers.get('archer') ?? i * 0.11,
       height: 1,
@@ -158,22 +314,41 @@ export function recruit(units, levels) {
   }
 }
 
-function spawn(state, lane) {
+function spawn(state, lane, breaker = false) {
   const i = state.sent++;
-  const brute = state.day >= 2 && (i + 1) % (state.day >= 5 ? 4 : 6) === 0;
+  const fronts = openRoads(state) - 2;
+  const day = siegeDay(state);
+  const siege = day + Math.floor(Math.sqrt(fronts));
+  const boss = !breaker && siege >= 3 && (i + 1) % Math.max(12, 30 - siege) === 0;
+  const brute = breaker || boss || (siege >= 2 && (i + 1) % (siege >= 6 ? 5 : 7) === 0);
   const elite = state.phase === 'night';
   const flying = !brute && i >= 6 && (i % 5 === 1 || (elite && i % 8 === 2));
-  const type = brute ? 'brute' : flying ? 'wing' : i % 7 === 3 ? 'ranger' : 'raider';
-  const base = 2 + (state.day - 1) * 2.45 + Math.max(0, state.day - 5) * 1.65;
-  const hp = Math.ceil(base * (brute ? 2.1 : flying ? 0.86 : 1) * (elite ? 1.16 : 1));
+  const type = breaker
+    ? 'breaker'
+    : boss
+      ? 'warlord'
+      : brute
+        ? 'brute'
+        : flying
+          ? 'wing'
+          : i % 7 === 3
+            ? 'ranger'
+            : 'raider';
+  const base = 3 + (day - 1) * 1.38 + Math.max(0, day - 6) * 0.72 + Math.sqrt(fronts) * 0.75;
+  const hp = Math.ceil(
+    (base * (breaker ? 4.6 : boss ? 4.2 : brute ? 2.1 : flying ? 0.86 : 1) + (breaker ? 3 : 0)) *
+      (elite ? 1.15 : 1)
+  );
   const offset = ((i % 3) - 1) * 0.56;
-  const [x, z] = routes[lane][0];
+  const road = world(state).roads.get(lane);
+  const [x, z] = road.spawn;
   state.enemies.push({
     lane,
     type,
-    step: 1,
-    x: lane < 2 ? 17.1 : x,
-    z: lane < 2 ? routes[lane][1][1] + offset : z,
+    step: -road.approach.length,
+    approaching: true,
+    x: x + road.edge.dj * offset,
+    z: z + road.edge.di * offset,
     offset,
     hp,
     max: hp,
@@ -181,70 +356,159 @@ function spawn(state, lane) {
     attack: 0.26,
     hit: 0,
     angle: Math.PI,
-    speed: Math.min(3.16, 1.49 + state.day * 0.106) * (brute ? 0.75 : flying ? 1.24 : 1),
+    speed:
+      Math.min(3.16, 1.57 + day * 0.106) * (breaker ? 0.91 : boss ? 0.66 : brute ? 0.78 : flying ? 1.24 : 1),
   });
 }
 
-function waves(state, dt) {
+function waves(state, dt, events) {
   const dark = state.phase === 'night';
+  const day = siegeDay(state);
   state.next -= dt;
   if (state.next <= 0) {
     spawn(state, state.bridge || 0);
     state.bridge = state.bridge ? 0 : 1;
-    state.next = Math.max(0.48, 1.99 - (state.day - 1) * 0.193) * (dark ? 0.63 : 1);
+    state.next = Math.max(0.43, 1.45 - (day - 1) * 0.135) * (dark ? 0.71 : 1);
   }
-  districts.forEach((district, i) => {
-    if (!state.levels[district.id]) return;
-    state.roadTimers[district.id] -= dt;
-    if (state.roadTimers[district.id] <= 0) {
-      spawn(state, i + 2);
-      state.roadTimers[district.id] = Math.max(1.69, 5.65 - state.day * 0.32) * (dark ? 0.69 : 1);
+  // Paired siege parties arrive independently of the regular bridge traffic.
+  // Alternate the target so both approaches can come under pressure.
+  state.siegeIn = (state.siegeIn ?? 23) - dt;
+  if (state.siegeIn <= 0) {
+    const lane = state.siegeLane ?? 0;
+    events.push({ type: 'siege', lane });
+    spawn(state, lane, true);
+    spawn(state, lane);
+    state.siegeLane = 1 - lane;
+    state.siegeIn = Math.max(9, 19 - day * 0.75) * (dark ? 0.76 : 1);
+  }
+  const extra = openRoads(state) - 2;
+  for (const id of Object.keys(state.roadTimers)) {
+    state.roadTimers[id] -= dt;
+    if (state.roadTimers[id] <= 0) {
+      spawn(state, id);
+      state.roadTimers[id] = Math.max(2.65, 4.95 - day * 0.23) * (dark ? 0.72 : 1) * (1 + extra * 0.05);
     }
-  });
+  }
 }
 
-function march(state, enemy, dt, events) {
-  const tower = towers[enemy.lane];
-  const fortified = state.towerHealth[tower.id] > 0;
+// Group nearby raiders around a shared target. The first attacker chooses
+// by distance to the structure's outer wall. A small bonus keeps the next
+// raiders focused on an already engaged building, even across adjacent lanes.
+const cell = (x, z) => Math.floor(x / 10) + ',' + Math.floor(z / 10);
+function validTarget(state, site) {
+  if (!site) return false;
+  if (site.tower) return state.towerHealth[site.id] > 0;
+  if (site.workplace) return operational(state, site.id);
+  if (site.id === 'walls') return state.gate > 0;
+  if (site.id === 'hall') return state.hp > 0;
+  return state.structureHP[site.id] > 0;
+}
+function defenses(state) {
+  const map = world(state);
+  if (map.battlements) return map.battlements;
+  const buckets = new Map();
+  for (const site of map.buildings) {
+    if (site.service && !site.workplace) continue;
+    for (let i = Math.floor((site.x - 8) / 10); i <= Math.floor((site.x + 8) / 10); i++)
+      for (let j = Math.floor((site.z - 8) / 10); j <= Math.floor((site.z + 8) / 10); j++) {
+        const key = i + ',' + j;
+        if (!buckets.has(key)) buckets.set(key, []);
+        buckets.get(key).push(site);
+      }
+  }
+  map.battlements = buckets;
+  return buckets;
+}
+export function assaultTarget(state, enemy, rally) {
+  if (enemy.approaching) return null;
   const flying = enemy.type === 'wing';
-  const blocked = !flying && enemy.lane < 2 && state.gate > 0 && enemy.x >= gate.x - 0.23;
-  const gateContact = blocked && enemy.x < gate.x + 1.09 && Math.abs(enemy.z - gate.z) < 1.64;
-  const towerDist = distance(enemy, tower);
-  const attackingTower =
-    !flying && fortified && towerDist < 3.6 && (enemy.lane >= 2 || enemy.x >= tower.x - 0.35);
-  const target = attackingTower ? tower : gateContact ? gate : keep;
-  const attacking = attackingTower ? towerDist < 1.48 : gateContact || distance(enemy, keep) < 2.99;
+  let closest = null,
+    best = Infinity;
+  const candidates = defenses(state).get(cell(enemy.x, enemy.z)) || [];
+  for (const site of candidates) {
+    if (!validTarget(state, site)) continue;
+    if (site.id === 'walls' && (flying || enemy.x < gate.x - 0.4 || Math.abs(enemy.z - gate.z) > 2.78))
+      continue;
+    const d = distance(enemy, site);
+    const edge = d - (site.r || 0.45);
+    if (edge > 5.05) continue;
+    if (!flying && Math.sign(enemy.x - riverX(enemy.z)) !== Math.sign(site.x - riverX(site.z))) continue;
+    const score =
+      edge - (enemy.targetId === site.id ? 1.14 : 0) - Math.min(2.16, (rally.get(site.id) || 0) * 1.35);
+    if (score < best) {
+      closest = site;
+      best = score;
+    }
+  }
+  return closest;
+}
+
+function damageBuilding(state, target, damage, events) {
+  const id = target.id;
+  if (id === 'hall') state.hp = Math.max(0, state.hp - damage);
+  else if (id === 'walls') {
+    state.gate = Math.max(0, state.gate - damage);
+    if (!state.gate) events.push({ type: 'breach' });
+  } else {
+    const integrity = target.tower
+      ? state.towerHealth
+      : target.workplace
+        ? state.facilities
+        : state.structureHP;
+    integrity[id] = Math.max(0, integrity[id] - damage);
+    if (!integrity[id]) {
+      if (!target.workplace) state.levels[id] = 0;
+      if (id === 'market') {
+        state.market.lost += state.market.queue.length;
+        state.market.queue = [];
+        state.market.leaving = [];
+        state.market.ads = state.market.streak = state.market.fair = 0;
+      }
+      invalidate(state);
+      events.push({ type: 'destroyed', target });
+    }
+  }
+  events.push({ type: 'hit', target, value: damage });
+}
+function march(state, enemy, dt, events, rally) {
+  const flying = enemy.type === 'wing';
   enemy.hit = Math.max(0, enemy.hit - dt);
-  if (engage(state, enemy, dt, events)) return;
-  enemy.moving = !attacking;
-  if (attacking) {
+  const target = assaultTarget(state, enemy, rally);
+  enemy.targetId = target?.id || null;
+  if (target) rally.set(target.id, (rally.get(target.id) || 0) + 1);
+  if (!enemy.approaching && engage(state, enemy, dt, events)) return;
+  const reach = target ? (target.r || 0.52) + (enemy.type === 'ranger' ? 1.97 : 0.71) : 0;
+  if (target && distance(enemy, target) <= reach) {
+    enemy.moving = false;
     enemy.angle = Math.atan2(enemy.z - target.z, target.x - enemy.x);
     enemy.attack -= dt;
     if (enemy.attack <= 0) {
-      const damage = (enemy.brute ? 10 : 4) + Math.floor(state.day * 0.93);
-      if (attackingTower) {
-        const id = tower.id;
-        state.towerHealth[id] = Math.max(0, state.towerHealth[id] - damage);
-        if (!state.towerHealth[id]) {
-          state.levels[id] = 0;
-          events.push({ type: 'destroyed', target: tower });
-        }
-      } else if (gateContact) {
-        state.gate = Math.max(0, state.gate - damage);
-        if (!state.gate) events.push({ type: 'breach' });
-      } else state.hp = Math.max(0, state.hp - damage);
-      enemy.attack = 1.1;
-      events.push({ type: 'hit', target, value: damage });
+      const damage =
+        (enemy.type === 'breaker'
+          ? target.id === 'hall'
+            ? 5
+            : 9
+          : enemy.type === 'warlord'
+            ? 18
+            : enemy.brute
+              ? 9
+              : 3) + Math.floor(siegeDay(state) * 0.86);
+      damageBuilding(state, target, damage, events);
+      enemy.attack = 1.14;
     }
     return;
   }
-  const path = routes[enemy.lane];
-  const [x, z] = path[enemy.step];
-  const dx = (flying ? keep.x : attackingTower ? tower.x : x) - enemy.x;
-  const dz = (flying ? keep.z : attackingTower ? tower.z : z + enemy.offset) - enemy.z;
+  enemy.moving = true;
+  const [x, z] = roadPoint(state, enemy.lane, enemy.step);
+  const goal = target || (flying && !enemy.approaching ? keep : null);
+  const edge = world(state).roads.get(enemy.lane).edge;
+  const lateral = enemy.step < 0 && edge.dj;
+  const dx = (goal ? goal.x : x + (lateral ? edge.dj * enemy.offset : 0)) - enemy.x;
+  const dz = (goal ? goal.z : z + (lateral ? 0 : enemy.offset)) - enemy.z;
   const d = Math.hypot(dx, dz);
   if (d < 0.12) {
-    enemy.step = Math.min(enemy.step + 1, path.length - 1);
+    enemy.approaching = false;
+    enemy.step = enemy.step === -1 ? 1 : enemy.step + 1;
     return;
   }
   const step = Math.min(dt * enemy.speed, d);
@@ -258,7 +522,7 @@ function shoot(state, source, range, damage, events) {
     target = null;
   for (const enemy of state.enemies) {
     const next = distance(source, enemy);
-    if (enemy.hp > 0 && next < d) {
+    if (!enemy.approaching && enemy.hp > 0 && next < d) {
       d = next;
       target = enemy;
     }
@@ -275,25 +539,28 @@ function resolve(state, events) {
     const target = state.enemies[i];
     if (target.hp > 0) continue;
     state.enemies.splice(i, 1);
-    const x = clamp(target.x, -20.62, 17);
-    let z = Math.min(16.5, target.z);
-    if (target.type === 'wing' && Math.abs(x - riverX(z)) < 2.5) {
-      z = crossings[target.lane] ?? crossings[0];
-    }
-    const value = target.brute ? 3 : 1;
-    const pile = state.drops.find((d) => Math.hypot(x - d.x, z - d.z) < 0.98);
+    state.kills++;
+    const drop = { x: target.x, z: target.z, lane: target.lane };
+    if (Math.abs(drop.x - riverX(drop.z)) < 2.5) drop.z = crossings[drop.z < 0 ? 0 : 1];
+    const value = target.type === 'warlord' ? 7 : target.brute ? 3 : 1;
+    const pile = state.drops.find((d) => d.lane === drop.lane && distance(d, drop) < 1.19);
     if (pile) pile.value += value;
-    else state.drops.push({ id: ++state.ids, x, z, value });
+    else {
+      unstick(drop, obstaclesFor(state));
+      state.drops.push({ ...drop, id: ++state.ids, value });
+    }
     events.push({ type: 'kill', target });
   }
   if (state.hp <= 0) {
-    state.phase = 'lost';
-    events.push({ type: 'lost' });
+    recover(state);
+    events.push({ type: 'recover' });
   }
 }
 
 function tick(state, dt, events) {
   state.clock += dt;
+  tickMarket(state, dt);
+  shoppers(state, obstaclesFor(state), dt);
   if (state.clock >= cycle) {
     state.clock -= cycle;
     state.phase = 'day';
@@ -302,74 +569,81 @@ function tick(state, dt, events) {
     reinforce(state);
     state.hp = Math.min(maxHP(state.levels), state.hp + 20);
     state.gate = gateHP(state.levels);
-    for (const site of towers) {
+    for (const site of world(state).towers) {
       const cap = towerHP(state.levels[site.id]);
       state.towerHealth[site.id] = Math.min(cap, state.towerHealth[site.id] + Math.ceil(cap * 0.4));
     }
-    const reward = income(state.levels);
-    state.coins += reward;
-    events.push({ type: 'dawn', value: reward });
+    for (const id of Object.keys(state.facilities)) {
+      if (!operational(state, id)) continue;
+      const max = workplaceHP(state, id);
+      state.facilities[id] = Math.min(max, state.facilities[id] + Math.ceil(max * 0.32));
+    }
+    for (const id of ['range', 'mill'])
+      if (state.levels[id]) {
+        const max = towerHP(state.levels[id]);
+        state.structureHP[id] = Math.min(max, state.structureHP[id] + Math.ceil(max * 0.4));
+      }
+    const reward = income(state);
+    events.push({ type: 'dawn', value: payIncome(state, reward), reward });
   } else if (state.clock >= daylight && state.phase === 'day') {
     state.phase = 'night';
     events.push({ type: 'dusk' });
   }
 }
 
-export function volley(state) {
-  if (state.cooldown > 0 || state.phase === 'lost') return [];
-  const events = [];
-  for (const target of state.enemies) {
-    if (distance(state.player, target) > 7.65) continue;
-    target.hp -= 8 + state.levels.range * 2;
-    target.hit = 0.16;
-    events.push({ type: 'shot', source: state.player, target });
-  }
-  if (events.length) {
-    state.cooldown = 8;
-    events.push({ type: 'volley' });
-    resolve(state, events);
-  }
-  return events;
-}
-
 export function battle(state, units, dt) {
   const events = [];
-  if (state.phase === 'lost') return events;
   tick(state, dt, events);
-  waves(state, dt);
-  patrol(state, dt, events);
-  state.cooldown = Math.max(0, state.cooldown - dt);
+  waves(state, dt, events);
+  patrol(state, dt, events, obstaclesFor(state));
   state.fired -= dt;
-  if (state.fired <= 0 && shoot(state, state.player, 6.8, 2 + state.levels.range, events)) state.fired = 0.49;
+  if (
+    state.fired <= 0 &&
+    shoot(state, state.player, 6.8, 2 + gain(state.levels.range) + hallBonus(state.levels.hall) * 0.8, events)
+  )
+    state.fired = 0.44;
   for (const unit of units) {
-    if (unit.id !== 'archer' && !state.towerHealth[unit.id]) continue;
+    if (unit.id === 'archer' ? !state.levels.range : !state.towerHealth[unit.id]) continue;
     unit.timer -= dt;
     if (unit.timer <= 0 && shoot(state, unit, unit.range, unit.damage, events)) unit.timer = unit.cooldown;
   }
+  const rally = new Map();
+  for (const foe of state.enemies) if (foe.targetId && foe.hp > 0) rally.set(foe.targetId, 1);
   for (const enemy of state.enemies) {
-    if (enemy.hp > 0) march(state, enemy, dt, events);
+    if (enemy.hp > 0) march(state, enemy, dt, events, rally);
+    if (!state.hp) break;
   }
+  removeFallen(state);
   resolve(state, events);
   return events;
 }
 
-export function build(state, site) {
+export function obstaclesFor(state) {
+  const map = world(state);
+  return (map.blocks ??= obstacles(state));
+}
+export function build(state, requested) {
+  const site = world(state).byId.get(requested?.id);
+  if (!site || site.service || !atSite(state, site)) return false;
   const { levels } = state;
-  const id = site.id;
-  const level = levels[id];
-  const amount = price(site, level);
-  if (
-    !visible(levels, site) ||
-    !Number.isFinite(amount) ||
-    level >= limit(levels, site) ||
-    state.coins < amount
-  )
-    return false;
-  state.coins -= amount;
-  levels[id]++;
-  if (id === 'hall') state.hp = maxHP(levels);
+  const id = site.id,
+    level = levels[id] || 0;
+  const cost = price(site, level);
+  if (!Number.isFinite(cost) || level >= limit(levels, site) || state.coins < cost) return false;
+  state.coins -= cost;
+  if (site.clearing) {
+    grow(state, site);
+    return true;
+  }
+  levels[id] = level + 1;
+  if (id === 'hall') {
+    state.hp = maxHP(levels);
+    for (const code of Object.keys(state.facilities))
+      if (operational(state, code)) state.facilities[code] = workplaceHP(state, code);
+  }
+  if (id === 'mill' || id === 'range') state.structureHP[id] = towerHP(levels[id]);
   if (id === 'walls') state.gate = gateHP(levels);
   if (site.tower) state.towerHealth[id] = towerHP(levels[id]);
-  if (site.clearing) deploy(state);
+  invalidate(state);
   return true;
 }
