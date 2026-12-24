@@ -19,3 +19,21 @@ export function pay(state, amount, automatic) {
   state.coins -= amount - bank;
   return true;
 }
+
+// A slot follows one purchased soldier across deaths and replacements.
+// Reconstruct slots once for saves from the shared-timer version.
+export function armySlots(state) {
+  const office = staffing(state, 'army');
+  if (!office.slots) {
+    office.time = 0;
+    office.slots = [];
+    for (const [kind, target] of Object.entries(office.targets)) {
+      const survivors = state.army.filter(unit => unit.type === kind);
+      for (let i = 0; i < Math.max(target, survivors.length); i++) {
+        const index = office.slots.push({kind, hired: (office.wait || 0) - interval(office), lane: survivors[i]?.assignment ?? null}) - 1;
+        if (survivors[i]) survivors[i].slot = index;
+      }
+    }
+  }
+  return office.slots;
+}

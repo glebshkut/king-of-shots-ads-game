@@ -1,4 +1,4 @@
-import {staffing} from './staffing.js';
+import {staffing, armySlots} from './staffing.js';
 import {hire, crewCount} from './economy.js';
 import {enlist, companies, companySize} from './army.js';
 import { difficulty } from './difficulty.js';
@@ -615,7 +615,14 @@ function tick(state, dt, events) {
   }
 }
 
+function startRespawn(player,events) {
+  player.respawn = 10 * 1.5 ** (player.deaths || 0);
+  player.deaths = (player.deaths || 0) + 1;
+  player.hp = 0;
+  events.push({type:'riderDown'});
+}
 export function emergencyAttack(state) {
+  if (state.player.hp <= 0) return [];
   if (state.phase === 'lost' || state.emergencyCooldown > 0) return [];
   state.emergencyCooldown = 12;
   const events = [];
@@ -637,17 +644,25 @@ export function battle(state, units, dt) {
   state.hallAlarm = Math.max(0, (state.hallAlarm || 0) - dt);
   const p = state.player;
   if (p.hp <= 0) {
-    Object.assign(p, {x: keep.door[0], z: keep.door[1], hp: 35});
-    events.push({type:'riderDown'});
-  }
-  p.hp = Math.min(100, (p.hp ?? 100) + dt * (distance(p,keep) < 6 ? 4 : 0.65));
+    if (!(p.respawn > 0)) startRespawn(p,events);
+    p.respawn = Math.max(0,p.respawn-dt);
+    if (!p.respawn) Object.assign(p,{x:keep.door[0],z:keep.door[1],hp:100,pace:0});
+  } else p.hp = Math.min(100, (p.hp ?? 100) + dt * (distance(p,keep) < 6 ? 4 : 0.65));
   for (const site of ['crew','army']) {
     const office = staffing(state,site);
+    if (site === 'army') {
+      armySlots(state);
+      office.time += dt;
+      if (office.enabled && operational(state,site)) for (const kind of companies) {
+        while (companySize(state,kind.id) < (office.targets[kind.id] || 0) && enlist(state,kind,null,true)) {}
+      }
+      continue;
+    }
     office.wait = Math.max(0,office.wait-dt);
     if (!office.enabled || office.wait > 0 || !operational(state,site)) continue;
     for (const [kind,target] of Object.entries(office.targets)) {
       if (site === 'crew' && crewCount(state,kind) < target && hire(state,kind,false,null,true)) { office.wait=3; break; }
-      if (site === 'army' && companySize(state,kind) < target && enlist(state,companies.find(c=>c.id===kind),null,true)) break;
+
     }
   }
   tick(state, dt, events);
@@ -655,7 +670,7 @@ export function battle(state, units, dt) {
   patrol(state, dt, events, obstaclesFor(state));
   state.fired -= dt;
   if (
-    state.fired <= 0 &&
+    p.hp > 0 && state.fired <= 0 &&
     shoot(state, state.player, 6.8, 2 + gain(state.levels.range) + hallBonus(state.levels.hall) * 0.8, events)
   )
     state.fired = 0.44;
@@ -670,6 +685,7 @@ export function battle(state, units, dt) {
     if (enemy.hp > 0) march(state, enemy, dt, events, rally);
     if (!state.hp) break;
   }
+  if (p.hp <= 0 && !p.respawn) startRespawn(p,events);
   for (const worker of state.workers.filter(w => w.hp === 0)) {
     if (worker.gold) state.treasury += worker.gold;
     if (worker.load) state.drops.push({id:++state.ids,x:worker.x,z:worker.z,lane:worker.lane ?? 0,value:worker.load});

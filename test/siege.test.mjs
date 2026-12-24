@@ -186,8 +186,7 @@ test('fallen soldiers leave the roster permanently and replacement uses the star
   assert.equal(s.army.length, 0);
   assert.equal(post(s, guard, 0), false);
   assert.equal(unitCost(s, kind), first);
-  assert.equal(enlist(s,kind,1),false);
-  s.staffing.army.wait=0;
+
   assert.ok(enlist(s, kind, 1));
   assert.equal(s.army[0].lane, 1);
   assert.equal(s.army[0].hp, kind.hp);

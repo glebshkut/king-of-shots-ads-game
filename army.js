@@ -1,4 +1,4 @@
-import { staffing, interval, pay } from './staffing.js';
+import { staffing, armySlots, interval, pay } from './staffing.js';
 import { difficulty } from './difficulty.js';
 import { world, onsite, door } from './map.js';
 import { priceStep, relativeStrength, hallBonus, recordHire, nextHire, siegeDay } from './progression.js';
@@ -89,18 +89,24 @@ export function post(state, unit, lane) {
 export function enlist(state, kind, lane = null, automatic = false) {
   if (!(automatic ? state.facilities.army > 0 : onsite(state,'army'))) return false;
   const office = staffing(state,'army');
-  if (office.wait > 0) return false;
+  const slots = armySlots(state);
   if (lane !== null && !world(state).roads.has(lane)) return false;
   kind = classes[kind?.id];
   if (!kind) return false;
+  const occupied = new Set(state.army.map(unit => unit.slot));
+  let slot = slots.findIndex((entry,index) => entry.kind === kind.id && !occupied.has(index) &&
+    (!automatic || office.time - entry.hired >= interval(office)));
+  if (automatic && slot < 0) return false;
   const cost = unitCost(state, kind);
   if (companySize(state, kind.id) >= troopLimit(state) || !pay(state,cost,automatic)) return false;
   office.targets[kind.id] = Math.max(office.targets[kind.id] || 0, companySize(state,kind.id)+1);
-  office.wait = interval(office);
+  if (slot < 0) slot = slots.length;
+  if (automatic) lane = slots[slot].lane;
+  slots[slot] = {kind: kind.id, hired: office.time, lane};
   recordHire(state, kind.id);
   state.army.push({
     ...door(world(state).byId.get('army')),
-    type: kind.id,
+    type: kind.id, slot,
     hp: kind.hp,
     timer: 0,
     angle: 0,
@@ -125,8 +131,32 @@ function approach(actor, target, step) {
 }
 
 export function patrol(state, dt, events, blocks) {
+  const shelters = world(state).buildings.filter(site =>
+    site.tower ? state.towerHealth[site.id] > 0 :
+    site.workplace ? state.facilities[site.id] > 0 :
+    site.service || state.levels[site.id] > 0);
   for (const u of state.army) {
     if (u.hp <= 0) continue;
+    const maximum = maxUnitHP(u);
+    if (u.hp < maximum) {
+      let nearest, gap = Infinity;
+      for (const site of shelters) {
+        const d = distance(u,site) - site.r;
+        if (d < gap) { nearest = site; gap = d; }
+      }
+      if (gap <= 3) u.hp = Math.min(maximum,u.hp + maximum * 0.065 * dt);
+      if (u.hp < maximum * 0.35) u.retreating = true;
+      if (u.retreating && u.hp < maximum * 0.85 && nearest) {
+        if (gap > 3) {
+          const goal = door(nearest);
+          const waypoint = altitude(u) ? goal : route(u,goal,blocks)[0];
+          if (waypoint) approach(u,waypoint,classes[u.type].speed*dt);
+        } else u.moving = false;
+        u.travelling = true; u.path = null;
+        continue;
+      }
+      u.retreating = false;
+    }
     const spec = classes[u.type];
     u.timer -= dt;
     u.hit = Math.max(0, u.hit - dt);

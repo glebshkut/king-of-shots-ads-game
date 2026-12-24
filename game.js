@@ -524,6 +524,7 @@ menu.addEventListener('cancel', (event) => {
   else resume();
 });
 window.addEventListener('keydown', (event) => {
+  if (state.player.hp <= 0 && state.phase !== 'lost') { event.preventDefault(); return; }
   if (event.metaKey || event.ctrlKey || event.altKey || menu.open) return;
   audio.unlock();
   const key = event.key.toLowerCase();
@@ -855,7 +856,7 @@ function handle(events) {
     } else if (type === 'riderDown') {
       cancelOrders();
       movement = [];
-      show('Rider rescued at the Town Hall.',3);
+      resetInput(); closeOverlays(); persist();
     } else if (type === 'breach') {
       show('Gate breached! Protect the keep.');
     } else if (type === 'siege') {
@@ -1557,6 +1558,7 @@ get('lesson').onclick = () => {
 function hud() {
   updateGuide();
   get('rider-health').value = Math.ceil(state.player.hp);
+  get('hero-vitals').textContent = 'Rider HP ' + Math.ceil(state.player.hp) + '/100';
   const riderHP = get('rider-label');
   const healthText = 'Rider ' + Math.ceil(state.player.hp) + '/100';
   if (riderHP.textContent !== healthText) riderHP.textContent = healthText;
@@ -1674,6 +1676,10 @@ function frame(timestamp) {
   if (previous && timestamp - previous < 1000 / 60 - 0.6) return;
   const dt = previous ? Math.min(0.25, (timestamp - previous) / 1000) : 0;
   previous = timestamp;
+  const down = state.player.hp <= 0 && state.phase !== 'lost';
+  get('game').inert = down;
+  get('respawn-status').hidden = !down;
+  if (down) get('respawn-status').textContent = 'Rider fallen · Respawn in ' + Math.ceil(state.player.respawn || 0) + 's';
   const remaining = Math.ceil(state.emergencyCooldown || 0);
   const attack = get('emergency');
   const countdown = get('attack-countdown');
@@ -1696,7 +1702,7 @@ function frame(timestamp) {
     const steps = Math.max(1, Math.ceil(dt * 30));
     for (let i = 0; i < steps && !menu.open; i++) {
       const elapsed = dt / steps;
-      movementStep(elapsed);
+      if (state.player.hp > 0) movementStep(elapsed);
       handle(labor(state, blocks, elapsed, waitingToSell || orderIntent === 'sell'));
       handle(game.battle(state, defenses, elapsed));
     }

@@ -318,6 +318,7 @@ export function render(time, dt, state, night) {
   const ready = !state.emergencyCooldown;
   attackRadius.material.color.setHex(ready ? 0x81efbc : 0x798caf);
   attackRadius.material.opacity = ready ? 0.63+0.15*Math.sin(time*3) : 0.32;
+  hero.root.visible = attackRadius.visible = player.hp > 0;
   hero.root.position.set(player.x, player.y, player.z);
   hero.root.rotation.y = player.angle;
   hero.animate(time, player.pace, helmets, player.gold || state.coins);

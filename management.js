@@ -482,14 +482,9 @@ export function management(state, actions) {
       speed.hidden = sheet !== 'army' || office.tier >= Math.min(12,improvementLimit(state.levels));
       speed.textContent = 'Improve barracks · '+20*office.tier+' coins';
       speed.disabled = state.coins < 20*office.tier;
-      get('staff-status').textContent = (sheet==='army' ? 'Barracks Lv. '+office.tier+' · '+interval(office)+'s per recruit. ' : '') +
+      get('staff-status').textContent = (sheet==='army' ? 'Barracks Lv. '+office.tier+' · '+interval(office)+'s per soldier before auto-replacement. Manual recruitment is immediate. ' : '') +
         (office.enabled ? 'Replacing losses using treasury, then pocket coins.' : 'Auto-hire restores your previous team size.');
-      if (sheet==='army') for(const btn of list.querySelectorAll('[data-buy]')) {
-        const kind=companies.find(c=>c.id===btn.dataset.buy);
-        btn.disabled=office.wait>0 || state.coins<unitCost(state,kind);
-        if(office.wait>0) btn.title='Next recruit in '+Math.ceil(office.wait)+'s';
-      }
-      if(sheet==='army' && office.wait>0) get('staff-status').textContent+=' Ready in '+Math.ceil(office.wait)+'s.';
+
     }
     renderPosts();
   }
