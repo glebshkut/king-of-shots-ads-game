@@ -1,4 +1,4 @@
-import { staffing, pay } from './staffing.js';
+import { staffing, teamSlots, remaining, pay } from './staffing.js';
 import { world, door, improvementLimit, onsite } from './map.js';
 import {
   rankSize,
@@ -215,7 +215,13 @@ export function hire(state, role, train = false, lane = null, automatic = false)
     state.training[role]++;
   } else {
     if (count >= maxCrew(state)) return false;
-    const worker = {
+    const slots = teamSlots(state,'crew');
+    const occupied = new Set(state.workers.map(worker => worker.slot));
+    let slot = slots.findIndex((entry,i) => entry.kind === role && !occupied.has(i) && (!automatic || !remaining(office,i)));
+    if (automatic && slot < 0) return false;
+    if (slot < 0) slot = slots.length;
+    if (automatic) lane = slots[slot].lane;
+    const worker = { slot,
       role,
       ...door(world(state).byId.get('crew')),
       angle: 0,
@@ -227,6 +233,7 @@ export function hire(state, role, train = false, lane = null, automatic = false)
     if (lane !== null && !world(state).roads.has(lane)) return false;
     Object.assign(worker, { assignment: lane, lane, path: [], wait: 0, task: '', hp: 30 });
     office.targets[role] = Math.max(office.targets[role] || 0, count + 1);
+    slots[slot] = {kind:role, lane, hired:office.time};
     state.workers.push(worker);
   }
   return pay(state, price, automatic);
@@ -345,6 +352,29 @@ export function labor(state, blocks, dt, prioritizeRider = false) {
   for (const w of state.workers) {
     const rank = state.training[w.role],
       cap = workerCapacity(w.role, rank);
+    w.hp ??= 30;
+    if (w.hp <= 0) continue;
+    if (w.hp < 30) {
+      let shelter, gap = Infinity;
+      for (const site of world(state).buildings) {
+        if (!(site.tower ? state.towerHealth[site.id] > 0 : site.workplace ? operational(state,site.id) : site.service || state.levels[site.id] > 0)) continue;
+        const d = distance(w,site) - site.r;
+        if (d < gap) { gap = d; shelter = site; }
+      }
+      if (gap <= 3) w.hp = Math.min(30,w.hp + 1.95*dt);
+      if (w.hp < 10.5) w.retreating = true;
+      if (w.retreating && w.hp < 25.5 && shelter) {
+        w.task = gap <= 3 ? 'Healing' : 'Seeking shelter';
+        const next = gap > 3 && route(w,door(shelter),blocks)[0];
+        w.moving = !!next;
+        if (next) {
+          const fraction = Math.min(1,3.31*dt / (distance(w,next) || 1));
+          w.x += (next.x-w.x)*fraction; w.z += (next.z-w.z)*fraction;
+        }
+        w.path=[]; w.wait=0; continue;
+      }
+      w.retreating=false;
+    }
     w.wait -= dt;
     if (w.targetId && !state.drops.some((d) => d.id === w.targetId)) {
       w.path = [];

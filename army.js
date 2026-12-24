@@ -1,4 +1,4 @@
-import { staffing, armySlots, interval, pay } from './staffing.js';
+import { staffing, teamSlots, remaining, pay } from './staffing.js';
 import { difficulty } from './difficulty.js';
 import { world, onsite, door } from './map.js';
 import { priceStep, relativeStrength, hallBonus, recordHire, nextHire, siegeDay } from './progression.js';
@@ -86,20 +86,22 @@ export function post(state, unit, lane) {
   return true;
 }
 
-export function enlist(state, kind, lane = null, automatic = false) {
+export function enlist(state, kind, lane = null, automatic = false, expand = false) {
   if (!(automatic ? state.facilities.army > 0 : onsite(state,'army'))) return false;
   const office = staffing(state,'army');
-  const slots = armySlots(state);
+  const slots = teamSlots(state);
   if (lane !== null && !world(state).roads.has(lane)) return false;
   kind = classes[kind?.id];
   if (!kind) return false;
   const occupied = new Set(state.army.map(unit => unit.slot));
-  let slot = slots.findIndex((entry,index) => entry.kind === kind.id && !occupied.has(index) &&
-    (!automatic || office.time - entry.hired >= interval(office)));
+  let slot = expand ? -1 : slots.findIndex((entry,index) => entry.kind === kind.id && !occupied.has(index) &&
+    (!automatic || remaining(office,index) === 0));
   if (automatic && slot < 0) return false;
-  const cost = unitCost(state, kind);
+  const owned = slots.filter(entry => entry.kind === kind.id).length;
+  if (slot < 0 && owned >= troopLimit(state)) return false;
+  const cost = expand ? priceStep(kind.cost,owned) : unitCost(state, kind);
   if (companySize(state, kind.id) >= troopLimit(state) || !pay(state,cost,automatic)) return false;
-  office.targets[kind.id] = Math.max(office.targets[kind.id] || 0, companySize(state,kind.id)+1);
+  office.targets[kind.id] = owned + (slot < 0 ? 1 : 0);
   if (slot < 0) slot = slots.length;
   if (automatic) lane = slots[slot].lane;
   slots[slot] = {kind: kind.id, hired: office.time, lane};
@@ -234,9 +236,15 @@ export function engage(state, enemy, dt, events, buildingDistance = Infinity) {
       best = d;
     }
   }
-  for (const u of [state.player, ...state.workers]) {
+  for (const u of [state.player]) {
     const d = distance(u,enemy);
     if ((u.hp ?? 30) > 0 && d < best) { victim = u; best = d; }
+  }
+  if (!victim && !Number.isFinite(buildingDistance)) {
+    for (const worker of state.workers) {
+      const d = distance(worker,enemy);
+      if ((worker.hp ?? 30) > 0 && d < best) { victim = worker; best = d; }
+    }
   }
   if (!victim) return false;
   enemy.moving = false;

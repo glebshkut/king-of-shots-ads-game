@@ -1,4 +1,5 @@
-import { staffing, interval } from './staffing.js';
+import { priceStep } from './progression.js';
+import { staffing, teamSlots, interval } from './staffing.js';
 import {
   advertise,
   advertisingCost,
@@ -178,13 +179,15 @@ export function management(state, actions) {
       list.innerHTML = companies
         .map((kind) => {
           const count = companySize(state, kind.id);
+          const owned = teamSlots(state).filter(entry=>entry.kind===kind.id).length;
+          const extra = owned > count && owned < troopLimit(state) ? button('extra-'+kind.id,'Add slot',priceStep(kind.cost,owned)) : '';
           const detail = 'Targets ' + kind.targets.toLowerCase() + ' · ' + kind.hp + ' HP';
           return choice(
             kind.id,
             kind.icon,
             kind.name + ' · ' + count + '/' + troopLimit(state),
             detail,
-            count < troopLimit(state) ? button(kind.id, 'Recruit', unitCost(state, kind)) : ''
+            (count < troopLimit(state) ? button(kind.id, 'Recruit', unitCost(state, kind)) : '') + extra
           );
         })
         .join('');
@@ -235,7 +238,7 @@ export function management(state, actions) {
         u.load && u.load + (u.load === 1 ? ' helmet' : ' helmets'),
       ].filter(Boolean);
       const status = [
-        u.role ? u.task || 'Ready' : Math.ceil(u.hp) + '/' + maxUnitHP(u) + ' HP',
+        u.role ? (u.task || 'Ready') + ' · '+Math.ceil(u.hp ?? 30)+'/30 HP' : Math.ceil(u.hp) + '/' + maxUnitHP(u) + ' HP',
         ...cargo,
         u.assignment == null ? name : '',
       ]
@@ -538,8 +541,8 @@ export function management(state, actions) {
     else
       ok = enlist(
         state,
-        companies.find((c) => c.id === key),
-        lane
+        companies.find((c) => c.id === key.replace('extra-','')),
+        lane, false, key.startsWith('extra-')
       );
     if (ok) {
       actions.paid(

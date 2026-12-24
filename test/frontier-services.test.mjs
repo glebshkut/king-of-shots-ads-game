@@ -47,3 +47,38 @@ test('a wounded guard heals inside the barracks zone',()=>{
   battle(s,[],0.1);
   assert.ok(guard.hp>4);assert.equal(guard.retreating,true);
 });
+
+for (const site of ['army','crew']) for (const [bank,pocket,success] of [[15,0,true],[0,15,true],[6,9,true],[6,8,false]]) {
+  test(site+' replacement funding '+bank+' treasury + '+pocket+' pocket',()=>{
+    const s=fresh(), team=site==='army'?s.army:s.workers;
+    assert.ok(site==='army'?enlist(s,companies[0]):hire(s,'collector'));
+    team.length=0;
+    const office=s.staffing[site];office.enabled=true;s.treasury=bank;s.coins=pocket;
+    battle(s,[],0.1);assert.equal(team.length,0);
+    office.time=60;battle(s,[],0.1);
+    assert.equal(team.length,Number(success));
+    assert.equal(s.treasury,success?0:bank);assert.equal(s.coins,success?0:pocket);
+  });
+}
+test('manually expanding a vacant barracks roster preserves its two earlier slots',()=>{
+  const s=fresh();s.coins=500;const k=companies[0];
+  enlist(s,k);enlist(s,k);s.army=[];
+  const before=s.coins;assert.ok(enlist(s,k,null,false,true));
+  assert.equal(s.army[0].slot,2);assert.ok(before-s.coins>k.cost);
+  const office=s.staffing.army;s.army=[];office.enabled=true;office.time=60;battle(s,[],0.1);
+  assert.equal(s.army.length,2);office.time=75;battle(s,[],0.1);assert.equal(s.army.length,3);
+});
+test('wounded workers heal and interrupt hauling at a shelter',()=>{
+  const s=fresh();hire(s,'collector');const w=s.workers[0];w.hp=4;
+  labor(s,obstaclesFor(s),0.1);assert.ok(w.hp>4);assert.equal(w.task,'Healing');
+});
+test('raiders attack workers only when no military, rider or building target takes priority',async()=>{
+  const {engage}=await import('../army.js');
+  const s=fresh();s.player.x=30;s.player.z=30;
+  const worker={hp:30,x:0.1,z:0}, guard={hp:46,type:'guard',x:1,z:0};
+  s.workers=[worker];s.army=[guard];
+  const enemy={x:0,z:0,type:'raider',attack:0};
+  engage(s,enemy,0.1,[]);assert.ok(guard.hp<46);assert.equal(worker.hp,30);
+  s.army=[];enemy.attack=0;assert.equal(engage(s,enemy,0.1,[],1),false);
+  engage(s,enemy,0.1,[]);assert.ok(worker.hp<30);
+});

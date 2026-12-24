@@ -2694,3 +2694,9 @@ option {
 #respawn-status { position:fixed; z-index:100; left:50%; top:32%; transform:translateX(-50%); padding:12px 18px; background:#192c3c; color:#ffe397; border:1px solid #e0b66c; border-radius:12px; text-align:center; font-weight:700; pointer-events:none; }
 #hero-vitals { position:fixed; left:var(--left); top:calc(var(--top) + 68px); background:#192c3cf2; border:1px solid #92b991; border-radius:8px; padding:4px 8px; color:#c8efcf; font:650 12px/1.3 system-ui; pointer-events:none; z-index:5; }
 @media(max-width:760px){#hero-vitals{top:calc(var(--top) + 108px)}}
+#team-status { position:fixed; right:var(--right); top:calc(var(--top) + 110px); z-index:12; min-height:44px; }
+#team-board { position:fixed; top:calc(var(--top) + 158px); right:var(--right); width:min(310px,90vw); max-height:48vh; overflow:auto; z-index:18; background:#192c3c; border:1px solid #d8b675; border-radius:12px; color:#fff2d0; }
+#team-lines { white-space:pre-line; line-height:1.7; padding:8px 14px 14px; font-variant-numeric:tabular-nums; }
+#context .building-actions { display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap; grid-column:1/-1; }
+#context .building-actions button { margin:0; min-height:44px; }
+#context .building-actions { margin-top:6px; }

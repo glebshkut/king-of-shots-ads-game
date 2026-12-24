@@ -303,10 +303,12 @@
         </div>
       </header>
       <span id="hero-vitals" aria-label="Rider health"></span>
+      <button class="secondary" id="team-status" aria-expanded="false" aria-controls="team-board">Roster</button>
+      <section id="team-board" hidden aria-label="Replacement timers"><div class="sheet-header"><h2>Village roster</h2><button id="team-close" aria-label="Close roster">×</button></div><div id="team-lines"></div></section>
       <div id="toast" role="status"></div>
       <div id="context" hidden>
         <strong id="site-title"></strong><span id="site-info"></span>
-        <button id="quick-sale" class="primary" hidden>Sell helmets</button><button id="action"></button><button id="repair" class="secondary" hidden><span>Repair to full</span><span class="cost"><svg aria-hidden="true"><use href="#i-coin"></use></svg><span id="repair-cost"></span></span></button>
+        <div class="building-actions"><button id="quick-sale" class="primary" hidden>Sell helmets</button><button id="action"></button><button id="repair" class="secondary" hidden><span>Repair to full</span><span class="cost"><svg aria-hidden="true"><use href="#i-coin"></use></svg><span id="repair-cost"></span></span></button></div>
       </div>
       <div class="help"><kbd>WASD</kbd> Ride <kbd>E</kbd> Build</div>
       <button id="map" aria-expanded="false" aria-controls="atlas" title="Open village map · M">

@@ -1,4 +1,4 @@
-import {staffing, armySlots} from './staffing.js';
+import {staffing, teamSlots} from './staffing.js';
 import {hire, crewCount} from './economy.js';
 import {enlist, companies, companySize} from './army.js';
 import { difficulty } from './difficulty.js';
@@ -650,19 +650,16 @@ export function battle(state, units, dt) {
   } else p.hp = Math.min(100, (p.hp ?? 100) + dt * (distance(p,keep) < 6 ? 4 : 0.65));
   for (const site of ['crew','army']) {
     const office = staffing(state,site);
-    if (site === 'army') {
-      armySlots(state);
-      office.time += dt;
-      if (office.enabled && operational(state,site)) for (const kind of companies) {
-        while (companySize(state,kind.id) < (office.targets[kind.id] || 0) && enlist(state,kind,null,true)) {}
-      }
-      continue;
-    }
-    office.wait = Math.max(0,office.wait-dt);
-    if (!office.enabled || office.wait > 0 || !operational(state,site)) continue;
+    teamSlots(state,site);
+    office.time += dt;
+    if (!office.enabled || !operational(state,site)) continue;
     for (const [kind,target] of Object.entries(office.targets)) {
-      if (site === 'crew' && crewCount(state,kind) < target && hire(state,kind,false,null,true)) { office.wait=3; break; }
-
+      if (site === 'crew') {
+        while (crewCount(state,kind)<target && hire(state,kind,false,null,true)) {}
+      } else {
+        const company = companies.find(c => c.id === kind);
+        while (companySize(state,kind)<target && enlist(state,company,null,true)) {}
+      }
     }
   }
   tick(state, dt, events);

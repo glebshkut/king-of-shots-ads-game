@@ -1,3 +1,4 @@
+import { teamSlots, staffing, remaining } from './staffing.js';
 import { setDifficulty } from './difficulty.js';
 import * as view from './scene.js';
 import * as game from './campaign.js';
@@ -1555,7 +1556,35 @@ get('lesson').onclick = () => {
   else if (id === 'tower') visit(place('north'));
   else visit(place(id), 'manage');
 };
+const board = get('team-board');
+function toggleRoster(open) {
+  board.hidden = !open;
+  get('team-status').setAttribute('aria-expanded',String(open));
+}
+get('team-status').onclick = () => toggleRoster(board.hidden);
+get('team-close').onclick = () => toggleRoster(false);
+function updateRoster() {
+  if (menu.open || overlay() || state.player.hp <= 0) toggleRoster(false);
+  if (board.hidden) return;
+  const lines = [];
+  for (const site of ['army','crew']) {
+    const office = staffing(state,site);
+    const slots = teamSlots(state,site);
+    const team = site === 'army' ? state.army : state.workers;
+    lines.push((site === 'army' ? 'Barracks' : 'Workers') + ' · Auto-hire ' + (office.enabled ? 'on' : 'off'));
+    if (!slots.length) lines.push('No hires yet');
+    slots.forEach((entry,index) => {
+      const member = team.find(unit=>unit.slot===index);
+      const seconds = remaining(office,index);
+      const status = member ? Math.ceil(member.hp ?? 30)+' HP' : 'Vacant';
+      lines.push((index+1)+'. '+entry.kind+' · '+status+' · '+(seconds ? seconds+'s' : 'Ready'));
+    });
+  }
+  const text = lines.join('\n');
+  if (get('team-lines').textContent !== text) get('team-lines').textContent = text;
+}
 function hud() {
+  updateRoster();
   updateGuide();
   get('rider-health').value = Math.ceil(state.player.hp);
   get('hero-vitals').textContent = 'Rider HP ' + Math.ceil(state.player.hp) + '/100';
