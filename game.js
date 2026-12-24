@@ -433,7 +433,7 @@ function openMenu() {
     state.best;
   confirmRestart(false);
   if (!menu.open) menu.showModal();
-  get('resume').focus({ preventScroll: true });
+  get(state.phase === 'lost' ? 'new-game' : 'resume').focus({ preventScroll: true });
   get('guide').scrollTop = 0;
 }
 function confirmRestart(confirm) {
@@ -1617,6 +1617,7 @@ function frame(timestamp) {
 }
 
 town();
+if (state.phase === 'lost' || state.hp <= 0) { state.phase = 'lost'; openMenu(); }
 
 frame(0);
 get('loading').hidden = true;

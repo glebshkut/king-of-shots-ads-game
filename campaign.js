@@ -620,6 +620,7 @@ export function emergencyAttack(state) {
 export function battle(state, units, dt) {
   const events = [];
   if (state.phase === 'lost') return events;
+  if (state.hp <= 0) { resolve(state, events); return events; }
   state.emergencyCooldown = Math.max(0, (state.emergencyCooldown || 0) - dt);
   state.hallAlarm = Math.max(0, (state.hallAlarm || 0) - dt);
   tick(state, dt, events);
@@ -652,6 +653,7 @@ export function obstaclesFor(state) {
   return (map.blocks ??= obstacles(state));
 }
 export function build(state, requested) {
+  if (state.phase === 'lost' || state.hp <= 0) return false;
   const site = world(state).byId.get(requested?.id);
   if (!site || site.service || !atSite(state, site)) return false;
   const { levels } = state;

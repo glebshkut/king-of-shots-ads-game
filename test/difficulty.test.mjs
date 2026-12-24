@@ -43,3 +43,14 @@ test('emergency attack hits nearby ground and flying enemies, respects range and
   s.emergencyCooldown = 0;
   assert.equal(emergencyAttack(s).length, 0);
 });
+
+test('a destroyed Town Hall cannot recover at dawn', () => {
+  const s = fresh();
+  s.hp = 0;
+  s.clock = 59.99;
+  const day = s.day;
+  assert.ok(battle(s, [], 0.05).some(e => e.type === 'defeat'));
+  assert.equal(s.hp, 0);
+  assert.equal(s.day, day);
+  assert.equal(s.phase, 'lost');
+});
