@@ -2635,8 +2635,8 @@ option {
 @media (max-height: 560px) and (orientation: landscape) {
   #repair { grid-column: 1 / -1; }
 }
+#game:has(#context:not([hidden])) #lesson { visibility: hidden; }
 @media (pointer: coarse), (max-width: 760px) {
-  #game:has(#context:not([hidden])) #lesson { visibility: hidden; }
   #game:has(#repair:not([hidden])) #context { bottom: calc(var(--bottom) + 135px); }
 }
 
