@@ -53,6 +53,7 @@ export const upgrades = {
     unit: 'per 10s',
     market: true,
   },
+  warehouse: { name: 'Main helmet warehouse', symbol: 'crate', capacity: n => rankSize(60, 40, n), base: 25, unit: 'helmets', market: true },
   depot: {
     name: 'Each store',
     symbol: 'crate',
@@ -61,6 +62,7 @@ export const upgrades = {
     unit: 'helmets',
   },
 };
+export const storeCapacity = (state, lane) => capacity(state, lane === 'main' ? 'warehouse' : 'depot');
 export const capacity = (state, name) => upgrades[name].capacity(state.ranks[name]);
 export const costOf = (state, name) => priceStep(upgrades[name].base, state.ranks[name] - 1);
 export const storedHelmets = (state) => Object.values(state.stores).reduce((a, b) => a + b, 0);
@@ -127,7 +129,7 @@ export function deliver(state, carrier = state.player) {
   return amount;
 }
 export function takeHelmets(state, lane, carrier = state.player) {
-  if (!world(state).roads.has(lane) || distance(carrier, door(world(state).byId.get('store-' + lane))) > 1.38)
+  if ((lane !== 'main' && !world(state).roads.has(lane)) || distance(carrier, door(world(state).byId.get('store-' + lane))) > 1.38)
     return 0;
   const rider = carrier === state.player;
   const before = rider ? state.helmets : carrier.load;
@@ -146,8 +148,8 @@ export function nearestStore(state, forDeposit = true) {
     best = Infinity;
   for (const store of world(state).stores) {
     const stock = state.stores[store.lane];
-    if (forDeposit ? stock >= capacity(state, 'depot') : !stock) continue;
-    const d = distance(state.player, door(store));
+    if (forDeposit ? stock >= storeCapacity(state, store.lane) : !stock) continue;
+    const d = store.lane === 'main' ? -1 : distance(state.player, door(store));
     if (d < best) {
       best = d;
       chosen = store;
@@ -156,8 +158,8 @@ export function nearestStore(state, forDeposit = true) {
   return chosen;
 }
 export function storeHelmets(state, lane) {
-  if (!world(state).roads.has(lane) || !onsite(state, 'store-' + lane)) return 0;
-  const count = Math.max(0, Math.min(state.helmets, capacity(state, 'depot') - state.stores[lane]));
+  if ((lane !== 'main' && !world(state).roads.has(lane)) || !onsite(state, 'store-' + lane)) return 0;
+  const count = Math.max(0, Math.min(state.helmets, storeCapacity(state, lane) - state.stores[lane]));
   state.stores[lane] += count;
   state.helmets -= count;
   return count;
@@ -169,7 +171,7 @@ export function setDown(state) {
   const count = state.helmets;
   if (!count) return 0;
   const { x, z } = state.player;
-  const stores = world(state).stores;
+  const stores = world(state).stores.filter(s => s.lane !== 'main');
   const lane = stores.reduce((best, site) =>
     distance(site, state.player) < distance(best, state.player) ? site : best
   ).lane;
@@ -277,12 +279,12 @@ function plan(state, w, blocks) {
   const trader = w.role === 'trader';
   if (
     (!w.load && !w.gold) ||
-    (!trader && w.assignment === null && state.stores[w.lane] >= capacity(state, 'depot'))
+    (!trader && w.assignment === null && state.stores.main >= capacity(state, 'warehouse'))
   )
     w.lane = chooseRoad(state, w);
   if (!world(state).roads.has(w.lane)) w.lane = chooseRoad(state, w);
-  const store = world(state).byId.get('store-' + w.lane);
-  const room = capacity(state, 'depot') - state.stores[w.lane];
+  const store = world(state).byId.get('store-main');
+  const room = capacity(state, 'warehouse') - state.stores.main;
   const cap = workerCapacity(w.role, state.training[w.role]);
   let target = door(store);
   w.task = trader ? 'Loading' : 'Unloading';
@@ -290,9 +292,14 @@ function plan(state, w, blocks) {
   if (w.gold) {
     target = door(world(state).byId.get('treasury'));
     w.task = 'To treasury';
+  } else if (trader && w.load && w.hauling) {
+    w.task = 'To warehouse';
   } else if (trader && w.load) {
     target = door(world(state).byId.get('market'));
     w.task = 'To market';
+  } else if (trader && !state.stores.main && state.stores[w.lane] && room > 0) {
+    target = door(world(state).byId.get('store-' + w.lane));
+    w.task = 'Loading forward store';
   } else if (!trader && w.load < Math.min(room, cap)) {
     let reach = w.load ? 4.6 : Infinity;
     for (const drop of state.drops) {
@@ -305,7 +312,7 @@ function plan(state, w, blocks) {
       w.task = 'Collecting';
     }
   }
-  if (!w.load && !w.gold && !w.targetId && (!trader || !state.stores[w.lane])) {
+  if (!w.load && !w.gold && !w.targetId && (!trader || !state.stores.main)) {
     w.task = room || trader ? 'On watch' : 'Store full';
     const index = state.workers.indexOf(w);
     const angle = index * 2.4;
@@ -343,7 +350,7 @@ export function labor(state, blocks, dt, prioritizeRider = false) {
     let type,
       value = 0;
     if (w.role === 'collector') {
-      const room = capacity(state, 'depot') - state.stores[w.lane];
+      const room = capacity(state, 'warehouse') - state.stores.main;
       const taken = gather(state, w, 1.24, Math.min(cap, room) - w.load, w.lane);
       w.load += taken;
       if (taken && w.load >= Math.min(room, cap)) {
@@ -351,12 +358,20 @@ export function labor(state, blocks, dt, prioritizeRider = false) {
         w.targetId = null;
         w.wait = 0;
       }
-      if (w.load && near('store-' + w.lane)) {
+      if (w.load && near('store-main')) {
         value = Math.min(w.load, room);
-        state.stores[w.lane] += value;
+        state.stores.main += value;
         w.load -= value;
         type = 'deposit';
         if (w.load) w.task = 'Store full';
+      }
+    } else if (w.hauling && w.load) {
+      if (near('store-main')) {
+        value = Math.min(w.load, capacity(state, 'warehouse') - state.stores.main);
+        state.stores.main += value;
+        w.load -= value;
+        if (!w.load) w.hauling = false;
+        type = 'deposit';
       }
     } else if (w.gold) {
       if (near('treasury')) {
@@ -378,8 +393,12 @@ export function labor(state, blocks, dt, prioritizeRider = false) {
                   ? 'Rider first'
                   : 'Market busy';
       }
-    } else if (near('store-' + w.lane)) {
+    } else if (state.stores[w.lane] && !state.stores.main && near('store-' + w.lane)) {
       value = takeHelmets(state, w.lane, w);
+      w.hauling = value > 0;
+      type = 'load';
+    } else if (near('store-main')) {
+      value = takeHelmets(state, 'main', w);
       type = 'load';
     }
     if (value) {

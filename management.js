@@ -53,7 +53,7 @@ export function management(state, actions) {
   const getTarget = (value) => (value === '' ? null : value === '0' || value === '1' ? Number(value) : value);
   const isBank = () => sheet === 'treasury';
   const isMarket = () => sheet === 'market';
-  const shopItems = ['exchange', 'line', 'shade'];
+  const shopItems = ['exchange', 'line', 'shade', 'warehouse'];
   const auto = () => new Option('Auto · All roads', '');
   const roadOptions = () => [
     auto(),

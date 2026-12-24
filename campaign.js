@@ -34,11 +34,11 @@ export function fresh() {
     coins: 15,
     treasury: 0,
     helmets: 0,
-    ranks: { vault: 1, pocket: 1, exchange: 1, depot: 1, line: 1, shade: 1 },
+    ranks: { vault: 1, pocket: 1, exchange: 1, depot: 1, warehouse: 1, line: 1, shade: 1 },
     market: bazaar(),
     sold: 0,
     marketTime: 0,
-    stores: { 0: 0, 1: 0 },
+    stores: { 0: 0, 1: 0, main: 0 },
     levels: { hall: 1, north: 0, south: 0, range: 0, mill: 0, walls: 0 },
     land: [],
     layout: {},
@@ -104,6 +104,8 @@ function prepareVillage(state) {
     delete state.cooldown;
   }
   state.version = 5;
+  state.ranks.warehouse ??= 1;
+  state.stores.main ??= 0;
   state.siegeIn ??= 23;
   state.siegeLane ??= 0;
   state.breaches ??= 0;
@@ -125,7 +127,7 @@ function prepareVillage(state) {
   // Preserve every coin and helmet if a previous save used larger increments.
   for (const [name, amount] of [
     ['vault', state.treasury + state.player.gold + state.workers.reduce((n, w) => n + w.gold, 0)],
-    ['depot', Math.max(...Object.values(state.stores))],
+    ['depot', Math.max(...Object.entries(state.stores).filter(([id]) => id !== 'main').map(([,n]) => n))],
     ['pocket', state.coins],
   ]) {
     while (capacity(state, name) < amount) state.ranks[name]++;

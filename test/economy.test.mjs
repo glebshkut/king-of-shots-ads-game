@@ -245,7 +245,7 @@ test('workers carry every load through a forward store, the moved stall and the 
   assert.equal(s.treasury, e[3].value);
   assert.equal(s.coins, 5);
   assert.equal(s.workers[0].load + s.workers[1].load + storedHelmets(s), 0);
-  for (const [i, id] of ['store-0', 'store-0', 'market', 'treasury'].entries()) {
+  for (const [i, id] of ['store-main', 'store-main', 'market', 'treasury'].entries()) {
     assert.ok(distance(e[i].target, door(world(s).byId.get(id))) < 0.68, id);
     if (i > 1) assert.ok(e[i].time > e[i - 1].time);
   }
@@ -259,16 +259,16 @@ test('workers carry every load through a forward store, the moved stall and the 
 
 test('a full helmet store keeps excess on the field and never erases the rider’s existing load', () => {
   const s = village();
-  s.stores[0] = 9;
+  s.stores.main = 59;
   s.drops = [{ x: 6.1, z: -6.3, value: 15, id: 17, lane: 0 }];
   assert.ok(hire(s, 'collector', false, 0));
   run(s, 11, true);
-  assert.equal(s.stores[0], 10);
+  assert.equal(s.stores.main, 60);
   assert.equal(s.drops[0].value, 14);
   s.helmets = 7;
-  assert.equal(takeHelmets(s, 0), 1);
-  assert.equal(takeHelmets(s, 0), 0);
-  assert.equal(s.stores[0], 9);
+  assert.equal(takeHelmets(s, 'main'), 1);
+  assert.equal(takeHelmets(s, 'main'), 0);
+  assert.equal(s.stores.main, 59);
   Object.assign(s.player, s.drops[0]);
   assert.equal(collect(s), 0);
   assert.equal(s.drops[0].value, 14);
@@ -354,7 +354,7 @@ test('a trader at a full vault waits with their cargo and resumes automatically 
   const s = village();
   s.coins = 20;
   s.treasury = 100;
-  s.stores[1] = 4;
+  s.stores.main = 4;
   assert.ok(hire(s, 'trader', false, 1));
   run(s, 12, true);
   const worker = s.workers[0];
@@ -381,7 +381,7 @@ test('long-running trade never charges twice or erases held stock when capacity 
   s.ranks.line = 7;
   s.ranks.shade = 3;
   const total = 800;
-  s.stores[0] = total;
+  s.stores.main = total;
   s.ranks.depot = 125;
   assert.ok(hire(s, 'collector', false, 1));
   s.drops = [];
@@ -436,4 +436,35 @@ test('saves with older northern plots keep their two roads, stores and accessibl
     const pos = door(b);
     assert.ok(valid(pos.x, pos.z, blocks), b.id);
   }
+});
+
+
+test('warehouse capacity upgrades cost pocket coins and require a higher Town Hall after the cap', () => {
+  const s = village();
+  s.coins = 10000;
+  assert.equal(capacity(s, 'warehouse'), 60);
+  const before = s.coins;
+  assert.equal(upgrade(s, 'warehouse'), true);
+  assert.ok(capacity(s, 'warehouse') > 60);
+  assert.ok(s.coins < before);
+  while (upgrade(s, 'warehouse')) {}
+  assert.equal(upgrade(s, 'warehouse'), false);
+  const rank = s.ranks.warehouse;
+  s.levels.hall++;
+  assert.equal(upgrade(s, 'warehouse'), true);
+  assert.equal(s.ranks.warehouse, rank + 1);
+});
+
+test('traders carry forward store stock through the warehouse before selling', () => {
+  const s = village();
+  s.coins = 100;
+  s.stores[0] = 4;
+  assert.ok(hire(s, 'trader', false, 0));
+  const events = run(s, 70, true);
+  const deposit = events.findIndex(e => e.type === 'deposit');
+  const sale = events.findIndex(e => e.type === 'sale');
+  assert.ok(deposit >= 0 && sale > deposit);
+  assert.ok(distance(events[deposit].target, door(world(s).byId.get('store-main'))) < 0.68);
+  assert.equal(s.stores[0], 0);
+  assert.equal(s.market.served, 4);
 });

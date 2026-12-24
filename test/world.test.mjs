@@ -102,7 +102,7 @@ test('forest choices remain stable on reload and new terrain continues in all di
   );
   assert.equal(m.houses.length, 2 + 128 * 2);
   assert.equal(m.roads.size, 2 + s.land.filter((p) => p.raid).length);
-  assert.equal(m.stores.length, m.roads.size);
+  assert.equal(m.stores.length, m.roads.size + 1);
   assert.equal(m.towers.length, 130);
   assert.equal(maxCrew(s), 5);
   assert.equal(troopLimit(s), 12);

@@ -34,7 +34,7 @@ The line starts with six places. Each buyer waits up to 18 seconds after arrivin
 
 The market starts with five trades per ten seconds, shared by the rider and all traders. Buy upgrades in **Market** for a longer queue, more patient visitors or a faster counter. Tap the sign beside the stall to visit the market. Your first **Promote** purchase costs 10 gold and doubles arrivals for 45 seconds. Later promotions cost more and give a smaller boost. Serve ten buyers in a row without anyone leaving to start a 20-second fair with 50% more arrivals.
 
-Collectors take helmets from the battlefield to the nearest store on their assigned road. Traders take helmets from that store to the market and deliver the proceeds to the treasury. Tap a store with an empty saddle to load helmets. Raise the limits for stores, the treasury and your pocket in **Treasury**.
+Collectors take helmets from their assigned roads to the main warehouse beside the market. Traders load helmets at the warehouse, sell them at the market and deliver the proceeds to the treasury. Tap a store with an empty saddle to load helmets. Upgrade the main warehouse in **Market**. Upgrade forward stores, the treasury and your pocket in **Treasury**.
 
 ### What if I’m carrying helmets and the market is busy?
 
@@ -121,3 +121,7 @@ node --test test/*.test.mjs
 ```
 
 All models and sound effects are generated in code. The rendering library is distributed with its [Three.js license](vendor/LICENSE).
+
+### Main helmet warehouse
+
+Collectors deliver their haul to the larger warehouse beside the market. Traders load helmets there, sell them to waiting buyers and carry the gold to the treasury. Forward stores remain available as buffers, and traders bring those supplies through the main warehouse before selling. You can deposit or load helmets at the warehouse yourself. It starts with room for 60 helmets. Upgrade **Main helmet warehouse** in the nearby market menu using pocket coins. Prices rise with each upgrade and the Town Hall limits its level. A full warehouse makes collectors wait with their remaining cargo.

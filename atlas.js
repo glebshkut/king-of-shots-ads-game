@@ -12,6 +12,7 @@ import {
   rebuildCost,
   roadPoint,
 } from './map.js';
+import { storeCapacity } from './economy.js';
 import { buyerPrice, waiting } from './market.js';
 import { price, towerHP } from './campaign.js';
 import { operational, workplaceHP } from './progression.js';
@@ -416,7 +417,7 @@ export function atlas(state, actions) {
         detail =
           state.stores[selected.lane] +
           '/' +
-          capacity(state, 'depot') +
+          storeCapacity(state, selected.lane) +
           ' helmets · Carry these to the market.';
       if (maxed)
         detail =

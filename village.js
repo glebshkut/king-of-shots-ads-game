@@ -487,7 +487,7 @@ export function building(parent, site, level) {
   else if (site.id === 'crew') workshop(root, m, glass);
   else if (site.id === 'army') barracks(root, m, glass);
   else if (site.id === 'market') market(m, root);
-  else if (site.service) store(root, m, site.id === 'treasury');
+  else if (site.service) { store(root, m, site.id === 'treasury'); if (site.id === 'store-main') root.scale.setScalar(1.35); }
   else if (!level) foundation(m, site.id);
   else if (site.id === 'hall') keep(root, m, glass, level);
   else if (site.id === 'mill') windmill(root, m, glass, level);

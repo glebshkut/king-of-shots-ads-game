@@ -213,6 +213,7 @@ test('putting down a partial load leaves a retrievable pile even with all stores
   s.helmets = 8;
   s.stores[0] = 10;
   s.stores[1] = 8;
+  s.stores.main = 60;
   assert.equal(economy.nearestStore(s).id, 'store-1');
   arrive(s, 'store-1');
   assert.equal(economy.storeHelmets(s, 1), 2);
@@ -225,7 +226,7 @@ test('putting down a partial load leaves a retrievable pile even with all stores
   economy.collect(s);
   arrive(s, 'store-1');
   assert.equal(economy.collect(s), 6);
-  assert.equal(economy.storedHelmets(s), 20);
+  assert.equal(economy.storedHelmets(s), 80);
 });
 
 test('prices keep rising, gains taper and all upgrade tiers follow Town Hall', () => {

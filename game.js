@@ -18,6 +18,7 @@ import {
   resetIn,
   withdrawable,
   storeHelmets,
+  storeCapacity,
   nearestStore,
   setDown,
 } from './economy.js';
@@ -313,7 +314,7 @@ function purchase(site, intent) {
       floatText(state.player, stowing ? n + ' stored' : '+' + n + ' helmets', 3.5);
       show(
         stowing
-          ? site.name + ' · ' + state.stores[site.lane] + '/' + capacity(state, 'depot') + ' helmets'
+          ? site.name + ' · ' + state.stores[site.lane] + '/' + storeCapacity(state, site?.lane) + ' helmets'
           : 'Helmets loaded · Tap the helmet counter to trade.'
       );
       persist();
@@ -1051,7 +1052,7 @@ function refreshPrices() {
           state.repairs[id],
           state.army.length,
           state.workers.length,
-          capacity(state, 'depot'),
+          storeCapacity(state, site?.lane),
         ].join(',')
       : [level, site.cost, limit(state.levels, site), state.coins < game.price(site, level)].join(',');
     if (marker.dataset.stamp === stamp) continue;
@@ -1089,7 +1090,7 @@ function refreshPrices() {
         ? state.player.gold || withdrawable(state)
         : store
           ? state.helmets
-            ? stock < capacity(state, 'depot')
+            ? stock < storeCapacity(state, site?.lane)
             : stock
           : state.helmets && saleLimit(state);
       marker.innerHTML = bank
@@ -1353,10 +1354,10 @@ function context() {
     intent = 'manage';
   } else if (site.service === 'store') {
     const stock = state.stores[site.lane];
-    info = stock + '/' + capacity(state, 'depot') + ' helmets stored';
+    info = stock + '/' + storeCapacity(state, site?.lane) + ' helmets stored';
     if (state.helmets) {
-      action.textContent = stock < capacity(state, 'depot') ? 'Store helmets' : 'Find another store';
-      intent = stock < capacity(state, 'depot') ? 'deposit' : 'stow';
+      action.textContent = stock < storeCapacity(state, site?.lane) ? 'Store helmets' : 'Find another store';
+      intent = stock < storeCapacity(state, site?.lane) ? 'deposit' : 'stow';
     } else if (stock) action.textContent = 'Load helmets';
     else info += ' · Assign a collector in Workers';
   } else if (site.service === 'treasury') {

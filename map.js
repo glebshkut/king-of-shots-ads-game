@@ -77,6 +77,7 @@ export const sites = [
     r: 1.45,
     effect: 'Recruit and assign warriors here.',
   },
+  { id: 'store-main', lane: 'main', name: 'Main helmet warehouse', service: 'store', icon: 'crate', x: -8.6, z: 1.1, door: [-7.1, 2.2], yaw: 0.28, r: 1.15, effect: 'Central helmet supply. Upgrade capacity at the nearby market.' },
   {
     id: 'treasury',
     name: 'Treasury',
