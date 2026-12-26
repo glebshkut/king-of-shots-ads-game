@@ -1,3 +1,4 @@
+import { fenceStones } from './stone.js';
 import { splash } from './combat.js';
 import {staffing, teamSlots} from './staffing.js';
 import {hire, crewCount} from './economy.js';
@@ -39,6 +40,7 @@ export function fresh() {
     relief: 0,
     coins: 15,
     treasury: 0,
+    stones: 0,
     helmets: 0,
     ranks: { saddle: 1, vault: 1, pocket: 1, exchange: 1, depot: 1, warehouse: 1, line: 1, shade: 1 },
     market: bazaar(),
@@ -71,7 +73,7 @@ export function fresh() {
     ids: 2,
     army: [],
     workers: [],
-    training: { collector: 1, trader: 1, courier: 1 },
+    training: { collector: 1, trader: 1, courier: 1, miner: 1 },
     towerHealth: { north: 0, south: 0 },
     best: 1,
     roadTimers: {},
@@ -114,6 +116,8 @@ function prepareVillage(state) {
   }
   state.version = 5;
   state.training.courier ??= 1;
+  state.training.miner ??= 1;
+  state.stones ??= 0;
   state.player.hp ??= 100;
   state.difficulty ??= 'normal';
   state.emergencyCooldown ??= 0;
@@ -708,6 +712,7 @@ export function battle(state, units, dt) {
   if (p.hp <= 0 && !p.respawn) startRespawn(p,events);
   for (const worker of state.workers.filter(w => w.hp === 0)) {
     if (worker.gold) state.treasury += worker.gold;
+    if (worker.stoneLoad) state.stones=(state.stones || 0)+worker.stoneLoad;
     if (worker.load) state.drops.push({id:++state.ids,x:worker.x,z:worker.z,lane:worker.lane ?? 0,value:worker.load});
   }
   if (state.workers.some(w => w.hp === 0)) state.workers = state.workers.filter(w => w.hp !== 0);
@@ -730,7 +735,10 @@ export function build(state, requested) {
   if (id === 'walls' && !level && state.day < 6) return false;
   const cost = price(site, level);
   if (!Number.isFinite(cost) || level >= limit(levels, site) || state.coins < cost) return false;
+  const stoneCost = id === 'walls' ? fenceStones(level) : 0;
+  if ((state.stones || 0)<stoneCost) return false;
   state.coins -= cost;
+  state.stones = (state.stones || 0)-stoneCost;
   if (site.clearing) {
     grow(state, site);
     return true;

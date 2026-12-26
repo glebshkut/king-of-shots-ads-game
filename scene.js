@@ -1,3 +1,4 @@
+import { quarry } from './stone.js';
 import { operational } from './progression.js';
 import * as T from './vendor/three.module.min.js';
 import { landscape } from './valley.js';
@@ -66,6 +67,9 @@ const snowGeometry = new T.BufferGeometry();
 snowGeometry.setAttribute('position', new T.BufferAttribute(snowPositions,3));
 const snow = new T.Points(snowGeometry,new T.PointsMaterial({color:0xfff7e8,size:0.075,transparent:true,opacity:0.8,depthWrite:false}));
 scene.add(snow);
+const stoneModel = new Model();
+for (let i=0;i<5;i++) stoneModel.lump(0x9aaeb2,quarry.x+(i%3)*0.65-0.8,0.3+(i%2)*0.13,quarry.z+Math.floor(i/3)*0.65,0.55,0.6,0.5);
+stoneModel.mesh(scene);
 const cursor = ring(scene, 0.488, 0xffffce, 1, 0.063);
 cursor.visible = false;
 let scale = 1;

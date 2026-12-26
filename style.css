@@ -2724,3 +2724,5 @@ option {
 #context .building-actions button:disabled { opacity: 1; background: #34424f; color: #c8ced1; border-color: #75818a; cursor: default; }
 #context .building-actions button:focus-visible { outline: 2px solid #ffdb82; outline-offset: 2px; }
 @media (hover:hover) { #context .building-actions button:enabled:hover { background: #456078; } }
+#stone-stock { position:fixed; left:var(--left); top:calc(var(--top) + 104px); z-index:10; min-height:36px; }
+@media(max-width:760px){#stone-stock{top:calc(var(--top) + 139px);font-size:11px;padding:5px 8px;}}

@@ -157,14 +157,14 @@ export function management(state, actions) {
           const count = crewCount(state, role),
             rank = state.training[role];
           const collector = role === 'collector';
-          const title = (collector ? 'Collectors' : role === 'courier' ? 'Couriers' : 'Traders') + ' · ' + count + '/' + maxCrew(state);
+          const title = (collector ? 'Collectors' : role === 'miner' ? 'Stone miners' : role === 'courier' ? 'Couriers' : 'Traders') + ' · ' + count + '/' + maxCrew(state);
           const details =
-            (collector ? 'Field → store' : role === 'courier' ? 'Treasury → rider' : 'Store → market → chest') +
+            (collector ? 'Field → store' : role === 'miner' ? 'South quarry → treasury' : role === 'courier' ? 'Treasury → rider' : 'Store → market → chest') +
             '<br>Lv. ' +
             rank +
             '/' +
             Math.max(cap, rank) +
-            (role === 'courier' ? ' · Coins per trip ' : ' · Helmets per trip ') +
+            (role === 'miner' ? ' · Stone per trip ' : role === 'courier' ? ' · Coins per trip ' : ' · Helmets per trip ') +
             workerCapacity(role, rank);
           const add = count < maxCrew(state) ? button(role, 'Hire', hirePrice(state, role)) : '';
           const train = count
@@ -219,7 +219,7 @@ export function management(state, actions) {
         const type = u.role
           ? u.role === 'collector'
             ? 'Collector'
-            : u.role === 'courier' ? 'Courier' : 'Trader'
+            : u.role === 'miner' ? 'Miner' : u.role === 'courier' ? 'Courier' : 'Trader'
           : companies.find((c) => c.id === u.type).name;
         const title = type + ' ' + (index + 1);
         row.innerHTML = '<div><b>' + title + '</b><small></small></div>';
@@ -228,7 +228,7 @@ export function management(state, actions) {
         picker.dataset.index = index;
         picker.append(...roadOptions());
         picker.value = String(u.assignment ?? '');
-        if (u.role !== 'courier') row.append(picker);
+        if (!['courier','miner'].includes(u.role)) row.append(picker);
         roster.append(row);
       }
       const name = world(state).roads.get(u.lane)?.name || 'Choosing road';

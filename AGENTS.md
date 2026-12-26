@@ -23,3 +23,5 @@ Use the fixed price for each troop type and doctrine tier for every recruit, ext
 
 
 Enemy frequency uses enemyRatio (default 0.65, range 0.1–2), which scales all wave countdowns independently of difficulty. Do not scale simulation time, player regeneration, salaries or replacement timers with this control. Longbow guards attack ground units from range. Fire throwers apply cluster damage and burning. Towers gain splash and range per level. An armed tower bomb is consumed on destruction and damage must flow through the normal enemy death resolution. Auto-hire remains pending until enough funds exist.
+
+Stone is a shared resource stored in state.stones. stone.js defines the quarry location and fence upgrade stone requirements. Miners are a worker role with independent replacement slots, HP, healing, and physically delivered stoneLoad. Do not include stone in helmet cargo or gold accounting. The rider mines while alive and within quarry reach. Fence upgrade payments must check both resources before debiting either.

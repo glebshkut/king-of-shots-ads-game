@@ -22,6 +22,7 @@ function sandbox() {
   const s = game.fresh();
   s.smallVillage = false; // Established village with both bridge routes.
   s.coins = 1e6;
+  s.stones = 10000;
   s.seed = 100;
   s.next = s.siegeIn = 1e6;
   openMarket(s, game.obstaclesFor(s));

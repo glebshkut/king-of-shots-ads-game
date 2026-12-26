@@ -1,3 +1,4 @@
+import { quarry } from './stone.js';
 import { staffing, teamSlots, remaining, pay } from './staffing.js';
 import { world, door, improvementLimit, onsite } from './map.js';
 import {
@@ -12,7 +13,7 @@ import {
 import { buyerPrice, demand, serve } from './market.js';
 import { distance, route } from './navigation.js';
 
-export const roles = ['collector', 'trader', 'courier'];
+export const roles = ['collector', 'trader', 'courier', 'miner'];
 export const maxCrew = (state) => 2 + state.levels.hall + Math.min(state.land.length, 2 * state.levels.hall);
 export const maxTraining = (state) => improvementLimit(state.levels);
 export const bagSize = (levels, rank = 1) => rankSize(8, 2, levels.hall) + rankSize(0, 5, rank);
@@ -294,6 +295,13 @@ function chooseRoad(state, w) {
 }
 
 function plan(state, w, blocks) {
+  if (w.role === 'miner') {
+    const target = w.stoneLoad ? door(world(state).byId.get('treasury')) : quarry;
+    w.task = w.stoneLoad ? 'Delivering stone' : 'To south quarry';
+    w.path = distance(w,target)>0.7 ? route(w,target,blocks) : [];
+    w.wait=0.3;
+    return;
+  }
   if (w.role === 'courier') {
     const target = w.gold ? state.player : door(world(state).byId.get('treasury'));
     w.task = w.gold ? 'Bringing pocket coins' : 'Collecting treasury coins';
@@ -403,6 +411,17 @@ export function labor(state, blocks, dt, prioritizeRider = false) {
       w.x += ((next.x - w.x) * step) / (d || 1);
       w.z += ((next.z - w.z) * step) / (d || 1);
       if (d <= step + 0.03) w.path.shift();
+    }
+    if (w.role === 'miner') {
+      if (w.stoneLoad && distance(w,door(world(state).byId.get('treasury')))<1.38) {
+        state.stones=(state.stones || 0)+w.stoneLoad;
+        w.stoneLoad=0;
+      } else if (!w.stoneLoad && distance(w,quarry)<1.8) {
+        w.mining=(w.mining || 0)+dt;
+        w.task='Mining stone';
+        if(w.mining>=4) { w.stoneLoad=cap; w.mining=0; w.path=[]; w.wait=0; }
+      }
+      continue;
     }
     if (w.role === 'courier') {
       if (w.gold && distance(w,state.player) < 1.5) {

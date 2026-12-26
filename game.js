@@ -1,3 +1,4 @@
+import { quarry, mine, fenceStones } from './stone.js';
 import { teamSlots, staffing, remaining } from './staffing.js';
 import { setDifficulty, arrivalRatio } from './difficulty.js';
 import * as view from './scene.js';
@@ -764,6 +765,7 @@ function movementStep(dt) {
     view.burst(p.x - 0.54 * Math.cos(p.angle), p.z + 0.54 * Math.sin(p.angle), 0.1, 'dust', 1);
     dustTimer = 0.128;
   }
+  mine(state,dt);
   const collected = collect(state);
   if (collected) {
     audio.play('pickup');
@@ -1368,6 +1370,7 @@ function context() {
     get('repair').setAttribute('aria-label', 'Repair to full for ' + repair.cost + ' coins');
   }
   const signature = [
+    state.stones,
     id,
     level,
     order?.id,
@@ -1466,6 +1469,12 @@ function context() {
     if (funds) action.textContent = panel.shortfall(cost);
     else action.innerHTML = (level ? 'Upgrade' : 'Build') + ' ' + gold(cost);
   }
+  if (id === 'walls' && level > 0 && !order) {
+    const needed=fenceStones(level);
+    info += ' · '+needed+' stone needed · '+(state.stones || 0)+' stored';
+    if ((state.stones || 0)<needed) action.textContent='Need '+(needed-(state.stones || 0))+' stone';
+    else if (!funds) action.innerHTML='Upgrade '+gold(game.price(site,level))+' + '+needed+' stone';
+  }
   get('site-info').textContent = info;
   action.dataset.funds = String(funds);
   action.dataset.intent = intent;
@@ -1474,7 +1483,7 @@ function context() {
     get('site-info').textContent = 'Survive five nights to unlock this fence. Opens on day 6.';
     action.textContent = 'Day 6 · '+(6-state.day)+' nights to go';
   }
-  action.disabled = !!order || fenceLocked;
+  action.disabled = !!order || fenceLocked || (id==='walls' && level>0 && (state.stones || 0)<fenceStones(level));
   action.hidden = !action.textContent;
 }
 function healthBars() {
@@ -1614,7 +1623,9 @@ function updateRoster() {
   const text = lines.join('\n');
   if (get('team-lines').textContent !== text) get('team-lines').textContent = text;
 }
+get('stone-stock').onclick = () => { closeOverlays(); ride(quarry); show('South quarry · Stand by the rocks to mine stone. Hire miners at Workers.',4); };
 function hud() {
+  get('stone-stock').textContent = 'Stone '+(state.stones || 0)+' · Quarry →';
   updateRoster();
   updateGuide();
   get('rider-health').value = Math.ceil(state.player.hp);

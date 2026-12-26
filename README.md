@@ -156,3 +156,7 @@ Recruit **Longbow guards** for ranged ground defense or **Fire throwers** to dam
 Collectors without a nearby helmet pile wait behind their road's built tower, or at the friendly approach when no tower is built. Auto-hire keeps eligible vacancies pending when funds are low and retries throughout play.
 
 The Village fence site is visible from Town Hall level 1. Survive five nights to unlock construction on day 6, then pay 20 pocket coins on site. The fence blocks ground attackers and repairs at dawn.
+
+### Stone and the village fence
+
+The stone quarry lies across the South bridge. Tap **Stone → Quarry** to ride there. Stay by the rocks to collect one stone every two seconds, or hire **Stone miners** at Workers. Miners haul stone back to the treasury. Training increases the amount carried, and worker auto-hire also replaces fallen miners. Fence upgrades require both coins and stone: 10 stone for level two, 20 for level three, and another 10 per further tier. Initial construction still costs only coins.
