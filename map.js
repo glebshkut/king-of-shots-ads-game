@@ -77,6 +77,7 @@ export const sites = [
     r: 1.45,
     effect: 'Recruit and assign warriors here.',
   },
+  {id:'refinery',name:'Stone Refinery',service:'refinery',icon:'crate',x:-4.3,z:-14,door:[-4.3,-12.3],r:1.15,yaw:0,effect:'Raw stone becomes usable after 10 seconds.'},
   { id: 'store-main', lane: 'main', name: 'Main helmet warehouse', service: 'store', icon: 'crate', x: -8.6, z: 1.1, door: [-7.1, 2.2], yaw: 0.28, r: 1.15, effect: 'Central helmet supply. Upgrade capacity at the nearby market.' },
   {
     id: 'treasury',
@@ -150,7 +151,7 @@ export const sites = [
     r: 0,
     cost: 20,
     icon: 'gate',
-    effect: 'Build after five survived nights, from day 6. Costs 20 coins. Repairs at dawn.',
+    effect: 'Build after five survived nights, from day 6. Costs 20 coins. Restores every five days.',
   },
 ];
 
@@ -346,6 +347,7 @@ export function world(state) {
     if (starter && ['range', 'mill'].includes(site.id)) return false;
     return true;
   }).map((site) => {
+    if (site.id === 'refinery' && north.size) return {...site,z:-10,door:[-4.3,-8.3]};
     const column = site.id === 'crew' ? -1 : site.id === 'army' ? 0 : null;
     if (!north.has(column)) return site;
     const x = cellX(column) + cellWidth / 2;
@@ -458,7 +460,7 @@ export function world(state) {
 export const atSite = (state, site) =>
   !!site && Math.hypot(state.player.x - site.door[0], state.player.z - site.door[1]) <= 1.38;
 export const onsite = (state, id) => operational(state, id) && atSite(state, world(state).byId.get(id));
-export const rebuildCost = (state, site) => priceStep(site.cost, state.repairs?.[site.id] || 0);
+export const rebuildCost = (state, site) => site.id === 'market' ? 0 : priceStep(site.cost, state.repairs?.[site.id] || 0);
 
 // Walk each entrance outward as the frontier advances. A row or column
 // extreme faces the outside, even when the player builds a ring around a gap.

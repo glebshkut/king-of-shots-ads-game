@@ -113,7 +113,7 @@ const panel = management(state, {
     persist();
   },
 });
-const overlay = () => map.active() || panel.active() || !get('cargo-menu').hidden;
+const overlay = () => !get('refinery-menu').hidden || map.active() || panel.active() || !get('cargo-menu').hidden;
 function closeCargo() {
   get('cargo-menu').hidden = true;
   get('cargo').setAttribute('aria-expanded', 'false');
@@ -122,6 +122,7 @@ function closeOverlays() {
   map.close();
   panel.show('');
   closeCargo();
+  get('refinery-menu').hidden=true;
 }
 function cancelOrders() {
   order = null;
@@ -270,6 +271,7 @@ function deposit() {
 }
 function purchase(site, intent) {
   if (!site || !atSite(state, site)) return false;
+  if (site.id === 'refinery') { closeOverlays(); get('refinery-menu').hidden=false; return true; }
   if (intent?.kind === 'move') {
     if (!relocate(state, site.id, intent.slot)) {
       show('That position is no longer free. Choose another on the map.');
@@ -1074,7 +1076,7 @@ function refreshMarkers() {
       if (hover?.id === id) hover = null;
     });
     marker.onclick = (e) => {
-      if (!e.detail) visit(place(id));
+      if (!e.detail || id === 'refinery') visit(place(id));
     };
     markers.set(id, marker);
     get('markers').append(marker);
@@ -1118,6 +1120,11 @@ function refreshPrices() {
         site.name + ' ruins · Rebuild for ' + rebuildCost(state, site) + ' gold'
       );
       marker.className = 'mark ruined';
+      continue;
+    }
+    if (id === 'refinery') {
+      marker.innerHTML=icon('crate')+'<span class="work-title">Stone Refinery</span>';
+      marker.className='mark service refinery';
       continue;
     }
     if (id === 'crew' || id === 'army') {
@@ -1192,7 +1199,7 @@ function projectSites() {
   for (const site of sorted) {
     const marker = markers.get(site.id);
     const level = state.levels[site.id];
-    const heights = { market: 2.63, treasury: 1.64, store: 1.63, crew: 3.19, army: 3.42 };
+    const heights = { refinery: 2, market: 2.63, treasury: 1.64, store: 1.63, crew: 3.19, army: 3.42 };
     let h = site.clearing ? 1.25 : 0.34;
     if (site.service) h = operational(state, site.id) ? heights[site.service] : 1.16;
     else if (site.id === 'hall') h = 1.29;
@@ -1371,6 +1378,7 @@ function context() {
   }
   const signature = [
     state.stones,
+    (state.refining || []).map(batch=>Math.ceil(batch.left)).join(','),
     id,
     level,
     order?.id,
@@ -1451,6 +1459,10 @@ function context() {
       intent = stock < storeCapacity(state, site?.lane) ? 'deposit' : 'stow';
     } else if (stock) action.textContent = 'Load helmets';
     else info += ' · Assign a collector in Workers';
+  } else if (site.service === 'refinery') {
+    info = (state.stones || 0)+' usable · '+(state.refining || []).reduce((n,b)=>n+b.amount,0)+' refining · '+((state.refining || []).length ? Math.ceil(Math.min(...state.refining.map(b=>b.left)))+'s until next batch' : 'Ready for raw stone');
+    action.textContent = 'Open Stone Refinery';
+    intent = 'quarry';
   } else if (site.service === 'treasury') {
     info =
       state.treasury +
@@ -1486,14 +1498,29 @@ function context() {
   action.disabled = !!order || fenceLocked || (id==='walls' && level>0 && (state.stones || 0)<fenceStones(level));
   action.hidden = !action.textContent;
 }
+get('refinery-close').onclick = () => get('refinery-menu').hidden=true;
+get('refinery-upgrade').onclick = () => {
+  if (!atSite(state,place('refinery'))) return;
+  if(game.build(state,place('walls'))) {town('walls');persist();view.pulse(place('walls').x,place('walls').z,4);}
+};
+function refineryMenu() {
+  const level=state.levels.walls;
+  const cost=game.price(place('walls'),level), stone=fenceStones(level);
+  const locked = !level && state.day<6;
+  get('refinery-info').textContent = 'Fence Lv. '+level+' · '+Math.ceil(state.gate)+'/'+game.gateHP(state.levels)+' HP · '+(state.stones || 0)+' usable stone · '+(state.player.stoneLoad || 0)+' raw on rider · '+(state.refining || []).reduce((n,b)=>n+b.amount,0)+' refining';
+  const button=get('refinery-upgrade');
+  const maxed=level>=limit(state.levels,place('walls'));
+  button.textContent=locked ? 'Available on day 6' : maxed ? 'Upgrade Town Hall first' : (level?'Upgrade fence':'Build fence')+' · '+cost+' coins + '+stone+' stone';
+  button.disabled=locked || maxed || state.coins<cost || (state.stones || 0)<stone || !atSite(state,place('refinery'));
+}
 function healthBars() {
   for (const site of regionSites) {
-    if (!site.tower && !site.workplace && !Object.hasOwn(state.structureHP, site.id)) continue;
-    const max = site.workplace ? workplaceHP(state, site.id) : game.towerHP(state.levels[site.id]);
-    const hp = (site.workplace ? state.facilities : site.tower ? state.towerHealth : state.structureHP)[
+    if (site.id !== 'walls' && !site.tower && !site.workplace && !Object.hasOwn(state.structureHP, site.id)) continue;
+    const max = site.id==='walls' ? game.gateHP(state.levels) : site.workplace ? workplaceHP(state, site.id) : game.towerHP(state.levels[site.id]);
+    const hp = site.id==='walls' ? state.gate : (site.workplace ? state.facilities : site.tower ? state.towerHealth : state.structureHP)[
       site.id
     ];
-    if (!hp || (!site.tower && hp >= max) || !view.inView(site)) {
+    if (!hp || (site.id!=='walls' && !site.tower && hp >= max) || !view.inView(site)) {
       const previous = towerBars.get(site.id);
       if (previous) previous.hidden = true;
       continue;
@@ -1623,10 +1650,18 @@ function updateRoster() {
   const text = lines.join('\n');
   if (get('team-lines').textContent !== text) get('team-lines').textContent = text;
 }
-get('stone-stock').onclick = () => { closeOverlays(); ride(quarry); show('South quarry · Stand by the rocks to mine stone. Hire miners at Workers.',4); };
+let lastHarvest;
+get('stone-stock').onclick = () => { closeOverlays(); ride(state.player.stoneLoad ? door(place('refinery')) : quarry); show('South quarry · Stand by the rocks to mine stone. Hire miners at Workers.',4); };
 function hud() {
-  get('stone-stock').textContent = 'Stone '+(state.stones || 0)+' · Quarry →';
+  get('stone-count').textContent = String(state.stones || 0);
+  get('stone-stock').title = (state.player.stoneLoad || 0)+' raw on rider · '+(state.refining || []).reduce((n,b)=>n+b.amount,0)+' refining';
+  if(state.quarryHarvest && state.quarryHarvest !== lastHarvest) {
+    lastHarvest=state.quarryHarvest;
+    view.burst(quarry.x,quarry.z,0.5,'dust',14);
+    floatText(state.quarryHarvest,'+'+state.quarryHarvest.amount+' raw stone',2.8);
+  }
   updateRoster();
+  refineryMenu();
   updateGuide();
   get('rider-health').value = Math.ceil(state.player.hp);
   get('hero-vitals').textContent = 'Rider HP ' + Math.ceil(state.player.hp) + '/100';

@@ -2726,3 +2726,11 @@ option {
 @media (hover:hover) { #context .building-actions button:enabled:hover { background: #456078; } }
 #stone-stock { position:fixed; left:var(--left); top:calc(var(--top) + 104px); z-index:10; min-height:36px; }
 @media(max-width:760px){#stone-stock{top:calc(var(--top) + 139px);font-size:11px;padding:5px 8px;}}
+.resources #stone-stock { position:static; display:flex; align-items:center; gap:6px; border:0; background:transparent; color:#fff2c4; min-height:44px; padding:4px 8px; }
+.resources #stone-stock svg { width:21px;height:21px; }
+.resources { width:auto; }
+@media(max-width:760px){.resources #stone-stock{font-size:12px;padding:3px 5px;gap:3px}.resources button{min-width:0}.resources small{font-size:8px}}
+#refinery-menu { position:fixed; left:50%; bottom:calc(var(--bottom) + 90px); transform:translateX(-50%); width:min(420px,calc(100vw - 24px)); max-height:60vh; overflow:auto; z-index:20; background:#192c3c; color:#fff2d0; border:1px solid #e0b66c; border-radius:16px; box-shadow:0 8px 32px #09162799; }
+#refinery-menu[hidden] { display:none; }
+.refinery-body { padding:0 16px 16px; line-height:1.5; }
+#refinery-upgrade { width:100%; }

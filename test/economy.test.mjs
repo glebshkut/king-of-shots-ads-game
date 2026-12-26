@@ -326,7 +326,7 @@ test('reload and loss preserve cash in transit, queue state, store limits and di
   assert.equal(copy.land.length, 1);
   assert.equal(copy.stores.west, 4);
   assert.equal(copy.day, 1);
-  assert.equal(copy.hp, 100);
+  assert.equal(copy.hp, 1000);
   assert.equal(copy.player.gold, gold);
   deliver(copy);
   assert.equal(copy.treasury, gold);

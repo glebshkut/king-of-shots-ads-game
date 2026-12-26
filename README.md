@@ -160,3 +160,7 @@ The Village fence site is visible from Town Hall level 1. Survive five nights to
 ### Stone and the village fence
 
 The stone quarry lies across the South bridge. Tap **Stone → Quarry** to ride there. Stay by the rocks to collect one stone every two seconds, or hire **Stone miners** at Workers. Miners haul stone back to the treasury. Training increases the amount carried, and worker auto-hire also replaces fallen miners. Fence upgrades require both coins and stone: 10 stone for level two, 20 for level three, and another 10 per further tier. Initial construction still costs only coins.
+
+Stone Refinery sits between Workers and Barracks. Each quarry harvest yields 1–5 raw stone. Rider and miners carry it to the refinery for a 10-second processing delay. The rock disappears after harvesting and regrows in five seconds. Fence upgrades cost 100, 120, 140 stone and so on, plus coins. Fence HP is 200 at construction, 400 after the first upgrade, then increases by 50% per tier. Starting Town Hall HP is 1000.
+
+Fence auto-restoration occurs on days 6, 11, 16 and every five days thereafter. It preserves the fence level and restores full HP. A destroyed Market is rebuilt free when the rider visits its ruins.

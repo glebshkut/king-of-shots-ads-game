@@ -56,6 +56,10 @@ for (let j = 0; j < glimmer.count; j++) {
 scene.add(glimmer);
 outskirts(town);
 const hero = rider(scene);
+const stonePack = group(hero.root,-0.55,1.8,0.35);
+const carriedRock = new Model();
+carriedRock.lump(0xb2bfc0,0,0,0,0.22,0.2,0.2);
+const rockPrototype = carriedRock.mesh(new T.Group());
 const attackRadius = ring(scene, 6, 0x81efbc, 0.65, 0.07);
 const snowPositions = new Float32Array(90 * 3);
 for (let i = 0; i < snowPositions.length; i += 3) {
@@ -69,7 +73,7 @@ const snow = new T.Points(snowGeometry,new T.PointsMaterial({color:0xfff7e8,size
 scene.add(snow);
 const stoneModel = new Model();
 for (let i=0;i<5;i++) stoneModel.lump(0x9aaeb2,quarry.x+(i%3)*0.65-0.8,0.3+(i%2)*0.13,quarry.z+Math.floor(i/3)*0.65,0.55,0.6,0.5);
-stoneModel.mesh(scene);
+const quarryMesh=stoneModel.mesh(scene);
 const cursor = ring(scene, 0.488, 0xffffce, 1, 0.063);
 cursor.visible = false;
 let scale = 1;
@@ -315,6 +319,11 @@ export function render(time, dt, state, night) {
   camera.lookAt(focus);
   camera.updateMatrixWorld();
   initialized = true;
+  quarryMesh.visible = !(state.quarryCooldown>0);
+  const mining=state.player.mining || Math.max(0,...state.workers.filter(w=>w.role==='miner').map(w=>w.mining || 0));
+  const shake=mining>0 ? Math.sin(time*24)*0.06 : 0;
+  quarryMesh.position.x=shake;
+  quarryMesh.scale.setScalar(mining>0 ? 1-mining*0.06 : 1);
   snow.position.set(player.x,0,player.z);
   for (let i=1;i<snowPositions.length;i+=3) snowPositions[i]=(snowPositions[i]+12-dt*1.3)%12;
   snowGeometry.attributes.position.needsUpdate=true;
@@ -326,6 +335,13 @@ export function render(time, dt, state, night) {
   hero.root.position.set(player.x, player.y, player.z);
   hero.root.rotation.y = player.angle;
   hero.animate(time, player.pace, helmets, player.gold || state.coins);
+  const load=player.stoneLoad || 0;
+  while(stonePack.children.length>load) stonePack.children.at(-1).removeFromParent();
+  while(stonePack.children.length<load) {
+    const rock=rockPrototype.clone();
+    rock.position.set(0,stonePack.children.length*0.26,0);
+    stonePack.add(rock);
+  }
   sun.color.copy(sunColor).lerp(moonColor, night);
   sun.intensity = 2.44 - night * 0.73;
   sky.color.copy(daySky).lerp(nightSky, night);

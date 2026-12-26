@@ -266,6 +266,7 @@
         </div>
         <div class="tools">
           <div class="resources">
+            <button id="stone-stock" title="Stone · Quarry and refinery"><svg aria-hidden="true"><use href="#i-crate"></use></svg><span><small>Stone</small><output id="stone-count">0</output></span></button>
             <button
               id="pocket"
               title="Spendable gold and pocket upgrades"
@@ -302,7 +303,7 @@
           </button>
         </div>
       </header>
-      <button id="stone-stock" class="secondary">Stone 0 · Quarry →</button>
+
       <span id="hero-vitals" aria-label="Rider health"></span>
       <button class="secondary" id="team-status" aria-expanded="false" aria-controls="team-board">Roster</button>
       <section id="team-board" hidden aria-label="Replacement timers"><div class="sheet-header"><h2>Village roster</h2><button id="team-close" aria-label="Close roster">×</button></div><div id="team-lines"></div></section>
@@ -329,7 +330,11 @@
           <svg><use href="#i-guard" /></svg>Barracks
         </button>
       </div>
-      <section id="management" hidden aria-label="Village management">
+      <section id="refinery-menu" hidden aria-label="Stone Refinery">
+        <div class="sheet-header"><h2>Stone Refinery</h2><button id="refinery-close" aria-label="Close refinery">×</button></div>
+        <div class="refinery-body"><p id="refinery-info"></p><p>Deliver raw stone here. Each batch takes 10 seconds. Upgrade your wooden fence to stone with 100 usable stone, then 20 more stone per upgrade.</p><button class="primary" id="refinery-upgrade"></button></div>
+      </section>
+      <section id="management"  hidden aria-label="Village management">
         <div class="sheet-header">
           <h2 id="sheet-title"></h2>
           <button id="dismiss" aria-label="Close">×</button>

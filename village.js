@@ -288,8 +288,8 @@ function gate(parent, m, level) {
     for (let i = 0; i < 8; i++) {
       const z = side * (1.53 + i * 0.283);
       const y = 1.08 + level * 0.17 + 0.064 * (i % 2);
-      const color = level >= 3 ? p.wall : i % 2 ? p.plank : p.timber;
-      m.round(color, 0, y * 0.5, z, 0.205, y, 1, level >= 3 ? 4 : 7, Math.PI * 0.25);
+      const color = level >= 2 ? p.wall : i % 2 ? p.plank : p.timber;
+      m.round(color, 0, y * 0.5, z, 0.205, y, 1, level >= 2 ? 4 : 7, Math.PI * 0.25);
       m.round(color, 0, y + 0.13, z, 0.211, 0.29, 0, 6);
     }
     m.box(p.oak, 0, 1.18, side * 1.33, 0.46, 2.37, 0.44);
@@ -299,7 +299,7 @@ function gate(parent, m, level) {
   m.box(p.roof, 0, 2.58, 0, 0.98, 0.19, 3.53);
   if (level > 1) pennant(parent, m, 0, 2.64, 1.36, 0.7);
   const mesh = new Model();
-  for (let i = -4; i <= 4; i++) mesh.box(p.plank, 0, 0.96, i * 0.249, 0.165, 1.94, 0.232);
+  for (let i = -4; i <= 4; i++) mesh.box(level >= 2 ? p.wall : p.plank, 0, 0.96, i * 0.249, 0.165, 1.94, 0.232);
   for (const h of [0.33, 1.51]) mesh.box(p.iron, 0, h, 0, 0.2, 0.14, 2.31);
   const door = mesh.mesh(parent);
   door.userData.gate = true;

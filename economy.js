@@ -1,4 +1,4 @@
-import { quarry } from './stone.js';
+import { quarry, extractStone, depositStone } from './stone.js';
 import { staffing, teamSlots, remaining, pay } from './staffing.js';
 import { world, door, improvementLimit, onsite } from './map.js';
 import {
@@ -296,7 +296,7 @@ function chooseRoad(state, w) {
 
 function plan(state, w, blocks) {
   if (w.role === 'miner') {
-    const target = w.stoneLoad ? door(world(state).byId.get('treasury')) : quarry;
+    const target = w.stoneLoad ? door(world(state).byId.get('refinery')) : quarry;
     w.task = w.stoneLoad ? 'Delivering stone' : 'To south quarry';
     w.path = distance(w,target)>0.7 ? route(w,target,blocks) : [];
     w.wait=0.3;
@@ -413,14 +413,9 @@ export function labor(state, blocks, dt, prioritizeRider = false) {
       if (d <= step + 0.03) w.path.shift();
     }
     if (w.role === 'miner') {
-      if (w.stoneLoad && distance(w,door(world(state).byId.get('treasury')))<1.38) {
-        state.stones=(state.stones || 0)+w.stoneLoad;
-        w.stoneLoad=0;
-      } else if (!w.stoneLoad && distance(w,quarry)<1.8) {
-        w.mining=(w.mining || 0)+dt;
-        w.task='Mining stone';
-        if(w.mining>=4) { w.stoneLoad=cap; w.mining=0; w.path=[]; w.wait=0; }
-      }
+      const amount=extractStone(state,w,dt);
+      if(amount) { w.path=[]; w.wait=0; }
+      depositStone(state,w);
       continue;
     }
     if (w.role === 'courier') {

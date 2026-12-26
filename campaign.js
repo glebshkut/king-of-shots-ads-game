@@ -1,4 +1,4 @@
-import { fenceStones } from './stone.js';
+import { fenceStones, tickStone } from './stone.js';
 import { splash } from './combat.js';
 import {staffing, teamSlots} from './staffing.js';
 import {hire, crewCount} from './economy.js';
@@ -15,8 +15,8 @@ export const cycle = 60;
 export const daylight = 36;
 export const price = (site, level = 0) =>
   site.clearing ? site.cost : priceStep(site.cost, site.id === 'hall' ? level - 1 : level);
-export const maxHP = (levels) => 100 + Math.round(45 * hallBonus(levels.hall));
-export const gateHP = (levels) => Math.round(gain(levels.walls) * 65);
+export const maxHP = (levels) => 1000 + Math.round(450 * hallBonus(levels.hall));
+export const gateHP = levels => !levels.walls ? 0 : levels.walls === 1 ? 200 : Math.round(400 * 1.5 ** (levels.walls-2));
 export const towerHP = (level) => (level ? 36 + Math.round(gain(level) * 24) : 0);
 export const income = (state) =>
   Math.round(5 + 5 * hallBonus(state.levels.hall) + 10 * gain(state.levels.mill)) + world(state).rent;
@@ -29,6 +29,7 @@ const keep = sites.find((s) => s.id === 'hall'),
 export function fresh() {
   const state = {
     version: 5,
+    stoneRefineryVersion: 1,
     smallVillage: true,
     seed: Math.floor(Math.random() * 0x100000000),
     structureHP: { mill: 0, range: 0 },
@@ -53,7 +54,7 @@ export function fresh() {
     day: 1,
     clock: 0,
     phase: 'day',
-    hp: 100,
+    hp: 1000,
     difficulty: 'normal',
     enemyRatio: 0.65,
     emergencyCooldown: 0,
@@ -113,6 +114,15 @@ function prepareVillage(state) {
   if (state.version < 5) {
     for (const plot of state.land) plot.rent ??= plot.raid ? 15 : 10;
     delete state.cooldown;
+  }
+  if (!state.stoneRefineryVersion) {
+    const oldMaximum=100+Math.round(45*hallBonus(state.levels.hall));
+    state.hp=Math.min(maxHP(state.levels),state.hp/oldMaximum*maxHP(state.levels));
+    if(state.levels.walls) {
+      const oldGate=Math.round(gain(state.levels.walls)*65);
+      state.gate=state.gate/oldGate*gateHP(state.levels);
+    }
+    state.stoneRefineryVersion=1;
   }
   state.version = 5;
   state.training.courier ??= 1;
@@ -450,6 +460,17 @@ function defenses(state) {
 }
 export function assaultTarget(state, enemy, rally) {
   if (enemy.approaching) return null;
+  const map = world(state);
+  const fence = map.byId.get('walls');
+  if (fence && state.gate > 0) return fence;
+  let tower = null;
+  let towerDistance = Infinity;
+  for (const site of map.towers) {
+    if (!(state.towerHealth[site.id] > 0)) continue;
+    const next = distance(enemy,site);
+    if (next < towerDistance) { tower = site; towerDistance = next; }
+  }
+  if (tower) return tower;
   const flying = enemy.type === 'wing';
   let closest = null,
     best = Infinity;
@@ -607,7 +628,7 @@ function tick(state, dt, events) {
     state.best = Math.max(state.best, state.day);
     reinforce(state);
     state.hp = Math.min(maxHP(state.levels), state.hp + 20);
-    state.gate = gateHP(state.levels);
+    if ((state.day-1)%5 === 0) state.gate = gateHP(state.levels);
     for (const site of world(state).towers) {
       const cap = towerHP(state.levels[site.id]);
       state.towerHealth[site.id] = Math.min(cap, state.towerHealth[site.id] + Math.ceil(cap * 0.4));
@@ -685,6 +706,7 @@ export function battle(state, units, dt) {
       }
     }
   }
+  tickStone(state,dt);
   tick(state, dt, events);
   waves(state, dt, events);
   patrol(state, dt, events, obstaclesFor(state));
@@ -712,7 +734,7 @@ export function battle(state, units, dt) {
   if (p.hp <= 0 && !p.respawn) startRespawn(p,events);
   for (const worker of state.workers.filter(w => w.hp === 0)) {
     if (worker.gold) state.treasury += worker.gold;
-    if (worker.stoneLoad) state.stones=(state.stones || 0)+worker.stoneLoad;
+    if (worker.stoneLoad) { state.refining ??=[]; state.refining.push({amount:worker.stoneLoad,left:10}); }
     if (worker.load) state.drops.push({id:++state.ids,x:worker.x,z:worker.z,lane:worker.lane ?? 0,value:worker.load});
   }
   if (state.workers.some(w => w.hp === 0)) state.workers = state.workers.filter(w => w.hp !== 0);
@@ -728,7 +750,7 @@ export function obstaclesFor(state) {
 export function build(state, requested) {
   if (state.phase === 'lost' || state.hp <= 0) return false;
   const site = world(state).byId.get(requested?.id);
-  if (!site || site.service || !atSite(state, site)) return false;
+  if (!site || site.service || !(atSite(state,site) || (site.id==='walls' && atSite(state,world(state).byId.get('refinery'))))) return false;
   const { levels } = state;
   const id = site.id,
     level = levels[id] || 0;

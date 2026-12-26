@@ -159,7 +159,7 @@ export function management(state, actions) {
           const collector = role === 'collector';
           const title = (collector ? 'Collectors' : role === 'miner' ? 'Stone miners' : role === 'courier' ? 'Couriers' : 'Traders') + ' · ' + count + '/' + maxCrew(state);
           const details =
-            (collector ? 'Field → store' : role === 'miner' ? 'South quarry → treasury' : role === 'courier' ? 'Treasury → rider' : 'Store → market → chest') +
+            (collector ? 'Field → store' : role === 'miner' ? 'South quarry → Stone Refinery' : role === 'courier' ? 'Treasury → rider' : 'Store → market → chest') +
             '<br>Lv. ' +
             rank +
             '/' +

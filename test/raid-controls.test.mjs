@@ -37,3 +37,15 @@ test('level-one village fence unlocks after five completed nights',()=>{
   s.day=6;assert.equal(build(s,{id:'walls'}),true);assert.equal(s.levels.hall,1);
   assert.equal(s.coins,80);assert.ok(s.gate>0);
 });
+test('raiders and flyers choose the fence before a closer tower, then switch after breach',async()=>{
+ const {assaultTarget}=await import('../campaign.js');
+ const s=fresh();s.day=6;s.coins=100;
+ build(s,{id:'north'});build(s,{id:'walls'});
+ const tower=world(s).byId.get('north');
+ for(const type of ['raider','wing','breaker']) {
+  const foe={x:tower.x,z:tower.z,type};
+  assert.equal(assaultTarget(s,foe,new Map()).id,'walls');
+  s.gate=0;assert.equal(assaultTarget(s,foe,new Map()).id,'north');
+  s.gate=200;
+ }
+});

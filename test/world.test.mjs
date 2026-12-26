@@ -263,7 +263,7 @@ test('attacks continue on both sides of dusk. Dawn pays, repairs and heals survi
   assert.equal(s.phase, 'day');
   assert.equal(s.day, 7);
   assert.equal(s.hp, 60);
-  assert.equal(s.gate, gateHP(s.levels));
+  assert.equal(s.gate, 10);
   assert.equal(s.towerHealth.north, 5 + Math.ceil(towerHP(1) * 0.4));
   assert.equal(s.army[0].hp, companies[0].hp);
   assert.equal(s.treasury, income(s));
