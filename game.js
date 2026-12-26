@@ -1382,6 +1382,7 @@ function context() {
     state.player.gold,
     state.stores[site?.lane],
     state.levels.hall,
+    state.day,
     marketLeft(state),
     resetIn(state),
     vaultRoom(state),
@@ -1468,7 +1469,12 @@ function context() {
   get('site-info').textContent = info;
   action.dataset.funds = String(funds);
   action.dataset.intent = intent;
-  action.disabled = !!order;
+  const fenceLocked = id === 'walls' && !level && state.day < 6;
+  if (fenceLocked) {
+    get('site-info').textContent = 'Survive five nights to unlock this fence. Opens on day 6.';
+    action.textContent = 'Day 6 · '+(6-state.day)+' nights to go';
+  }
+  action.disabled = !!order || fenceLocked;
   action.hidden = !action.textContent;
 }
 function healthBars() {

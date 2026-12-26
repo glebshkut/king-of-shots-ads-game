@@ -727,6 +727,7 @@ export function build(state, requested) {
   const { levels } = state;
   const id = site.id,
     level = levels[id] || 0;
+  if (id === 'walls' && !level && state.day < 6) return false;
   const cost = price(site, level);
   if (!Number.isFinite(cost) || level >= limit(levels, site) || state.coins < cost) return false;
   state.coins -= cost;

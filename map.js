@@ -142,7 +142,7 @@ export const sites = [
   },
   {
     id: 'walls',
-    name: 'Gatehouse',
+    name: 'Village fence',
     x: 5.23,
     z: 0.78,
     door: [4.22, 0.8],
@@ -150,7 +150,7 @@ export const sites = [
     r: 0,
     cost: 20,
     icon: 'gate',
-    effect: 'Block both bridge approaches. Repairs at dawn.',
+    effect: 'Build after five survived nights, from day 6. Costs 20 coins. Repairs at dawn.',
   },
 ];
 
@@ -343,7 +343,7 @@ export function world(state) {
   const southOpen = !state.smallVillage || state.land.some(plot => plot.raid);
   const buildings = [...sites, ...bridgeStores].filter(site => {
     if (!southOpen && ['south', 'store-1'].includes(site.id)) return false;
-    if (starter && ['range', 'mill', 'walls'].includes(site.id)) return false;
+    if (starter && ['range', 'mill'].includes(site.id)) return false;
     return true;
   }).map((site) => {
     const column = site.id === 'crew' ? -1 : site.id === 'army' ? 0 : null;

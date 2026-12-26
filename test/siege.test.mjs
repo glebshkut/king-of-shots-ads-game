@@ -269,6 +269,7 @@ test('prices keep rising, gains taper and all upgrade tiers follow Town Hall', (
       assert.ok(hire(s, role, true));
       assert.equal(hire(s, role, true), false);
     }
+    s.day = 6;
     for (const id of ['walls', 'range', 'mill', 'north']) {
       const cap = id === 'north' ? i + 4 : i + 2;
       while (s.levels[id] < cap) assert.ok(build(s, { id }));

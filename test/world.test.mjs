@@ -56,6 +56,7 @@ function bridgeTest(s) {
 test('holding a single direction reaches both decks from either shore, even after building', () => {
   const s = funded();
   bridgeTest(s);
+  s.day=6;
   for (const b of world(s).buildings) if (!b.service) assert.ok(build(s, b));
   for (let n = 0; n < 3; n++) build(s, { id: 'hall' });
   bridgeTest(s);
@@ -235,6 +236,7 @@ test('automatic patrols and workers split up when every road needs help', () => 
 test('attacks continue on both sides of dusk. Dawn pays, repairs and heals survivors', () => {
   const s = funded();
   build(s, { id: 'north' });
+  s.day = 6;
   build(s, { id: 'walls' });
   enlist(s, companies[0]);
   const units = [];
@@ -259,7 +261,7 @@ test('attacks continue on both sides of dusk. Dawn pays, repairs and heals survi
   const dawn = battle(s, units, 0.05);
   assert.ok(dawn.some((e) => e.type === 'dawn'));
   assert.equal(s.phase, 'day');
-  assert.equal(s.day, 2);
+  assert.equal(s.day, 7);
   assert.equal(s.hp, 60);
   assert.equal(s.gate, gateHP(s.levels));
   assert.equal(s.towerHealth.north, 5 + Math.ceil(towerHP(1) * 0.4));

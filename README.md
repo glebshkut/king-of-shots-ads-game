@@ -154,3 +154,5 @@ Pause and use **Enemy frequency** to choose 10%–200% of the previous arrival r
 Recruit **Longbow guards** for ranged ground defense or **Fire throwers** to damage clustered ground enemies. Fire throws burn nearby victims for three seconds. Upgraded towers gain health, range and a wider splash radius. Visit a built tower and buy **Arm bomb** for 25 coins. When that tower falls, its single-use bomb deals 32 plus 8 per tower level damage within five paces.
 
 Collectors without a nearby helmet pile wait behind their road's built tower, or at the friendly approach when no tower is built. Auto-hire keeps eligible vacancies pending when funds are low and retries throughout play.
+
+The Village fence site is visible from Town Hall level 1. Survive five nights to unlock construction on day 6, then pay 20 pocket coins on site. The fence blocks ground attackers and repairs at dawn.

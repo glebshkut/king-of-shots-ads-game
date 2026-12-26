@@ -31,3 +31,9 @@ test('collector waits at a built tower and auto-hire retries after funds arrive'
   for(let i=0;i<10;i++)battle(s,[],0.1);assert.equal(s.workers.length,0);
   s.treasury=15;battle(s,[],0.1);assert.equal(s.workers.length,1);
 });
+test('level-one village fence unlocks after five completed nights',()=>{
+  const s=fresh();s.coins=100;assert.ok(world(s).byId.has('walls'));
+  s.day=5;assert.equal(build(s,{id:'walls'}),false);assert.equal(s.coins,100);
+  s.day=6;assert.equal(build(s,{id:'walls'}),true);assert.equal(s.levels.hall,1);
+  assert.equal(s.coins,80);assert.ok(s.gate>0);
+});
